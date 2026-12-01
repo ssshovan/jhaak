@@ -8,7 +8,7 @@ Project layout (MVC):
   services/      - business logic and external APIs
   forms/         - form fields + validation (Flask-WTF)
 """
-from flask import Flask, render_template
+from flask import Flask, flash, redirect, render_template, request, url_for
 
 from config import Config
 from app.extensions import csrf, db, login_manager, migrate
@@ -32,9 +32,16 @@ def create_app(config_class=Config):
     # 3. register blueprints (each feature = one blueprint)
     from app.routes.auth import auth_bp
     from app.routes.main import main_bp
+    from app.routes.seller_products import seller_products_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
+    app.register_blueprint(seller_products_bp)
+
+    # template filters ({{ price|taka }})
+    from app.utils.filters import register_filters
+
+    register_filters(app)
 
     # 4. terminal commands (flask --app run.py create-admin)
     from app.commands import create_admin
@@ -49,5 +56,10 @@ def create_app(config_class=Config):
     @app.errorhandler(404)
     def not_found(e):
         return render_template("errors/404.html"), 404
+
+    @app.errorhandler(413)
+    def too_large(e):
+        flash("Those files are too big. Upload images under 8 MB in total.", "danger")
+        return redirect(request.referrer or url_for("main.index"))
 
     return app

@@ -268,5 +268,90 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 { color: var(--jh-ink); }
 /* ---------- 11. Auth pages ---------- */
 .jh-auth-card { max-width: 460px; }
 
-/* ---------- 12. Footer ---------- */
+/* ---------- 12. Chips (Figma "Chip": Filter / Tag / Suggestion) ---------- */
+.jh-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 13px; font-weight: 600; line-height: 20px;
+  padding: 5px 12px; border-radius: 999px; border: 1px solid transparent;
+  text-decoration: none; white-space: nowrap;
+}
+.jh-chip button,
+.jh-chip .bi-x { background: none; border: 0; padding: 0; color: inherit; line-height: 1; }
+.jh-chip-filter { background: var(--jh-primary-soft); border-color: var(--jh-primary-border); color: var(--jh-primary); }
+.jh-chip-filter:hover { color: var(--jh-primary-hover); background: #E0E7FF; }
+.jh-chip-tag { background: var(--jh-surface-2); border-color: var(--jh-border); color: var(--jh-body); }
+.jh-chip-suggestion { background: var(--jh-surface); border-color: var(--jh-border-strong); color: var(--jh-body); }
+.jh-chip-suggestion:hover { border-color: var(--jh-primary); color: var(--jh-primary); }
+
+/* tag entry box on the product form */
+.jh-tag-input { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 48px; cursor: text; }
+.jh-tag-chips { display: contents; }
+.jh-tag-entry { flex: 1 1 140px; border: 0; outline: 0; background: transparent; font-size: 15px; color: var(--jh-ink); min-width: 120px; }
+.jh-tag-entry::placeholder { color: var(--jh-subtle); }
+.jh-tag-input:focus-within { border-color: var(--jh-primary); box-shadow: var(--jh-focus-ring); }
+
+/* ---------- 13. Product images (form) ---------- */
+.d-contents { display: contents; }
+.jh-image-grid { display: flex; flex-wrap: wrap; gap: 12px; }
+.jh-image-tile {
+  position: relative; width: 96px; height: 96px; flex: 0 0 auto;
+  border-radius: var(--jh-radius-md); overflow: hidden;
+  background: var(--jh-surface-2); border: 1px solid var(--jh-border);
+  cursor: pointer;
+}
+.jh-image-tile img { width: 100%; height: 100%; object-fit: cover; }
+.jh-image-remove {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: rgba(15, 23, 42, .55); color: #fff; font-size: 22px; opacity: 0; transition: opacity .15s;
+}
+.jh-image-tile:hover .jh-image-remove { opacity: 1; }
+.jh-image-tile.is-removed img { opacity: .25; }
+.jh-image-tile.is-removed .jh-image-remove { opacity: 1; background: rgba(220, 38, 38, .55); }
+.jh-image-tile.is-new { border-color: var(--jh-primary-border); cursor: default; }
+.jh-image-tile.is-over { border-color: var(--jh-danger); }
+.jh-image-tile.is-over img { opacity: .4; }
+.jh-image-cover {
+  position: absolute; left: 6px; bottom: 6px; font-size: 11px; font-weight: 700;
+  background: rgba(255, 255, 255, .92); color: var(--jh-ink); border-radius: 999px; padding: 1px 8px;
+}
+.jh-upload-tile {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  background: var(--jh-surface); border: 1px solid var(--jh-border-strong);
+  font-size: 13px; font-weight: 600; color: var(--jh-ink);
+}
+.jh-upload-tile .bi { font-size: 18px; }
+.jh-upload-tile:hover { border-color: var(--jh-primary); color: var(--jh-primary); }
+
+.jh-tips { padding-left: 18px; margin: 0; color: var(--jh-body); font-size: 14px; }
+.jh-tips li { margin-bottom: 10px; }
+
+/* ---------- 14. Seller table, tabs, empty state ---------- */
+.jh-segmented { display: inline-flex; background: var(--jh-surface-2); border-radius: var(--jh-radius-md); padding: 4px; }
+.jh-segmented a {
+  padding: 6px 14px; border-radius: var(--jh-radius-sm); font-size: 13px; font-weight: 600;
+  color: var(--jh-muted); text-decoration: none;
+}
+.jh-segmented a.active { background: var(--jh-surface); color: var(--jh-ink); box-shadow: var(--jh-shadow-card); }
+
+.jh-table { --bs-table-bg: transparent; font-size: 14px; }
+.jh-table thead th {
+  font-size: 11px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase;
+  color: var(--jh-muted); background: var(--jh-canvas); border-bottom-color: var(--jh-border); padding: 12px 16px;
+}
+.jh-table td { padding: 14px 16px; border-color: var(--jh-border); }
+.jh-thumb {
+  width: 48px; height: 48px; flex: 0 0 48px; border-radius: var(--jh-radius-sm); overflow: hidden;
+  background: var(--jh-surface-2); display: flex; align-items: center; justify-content: center; color: var(--jh-subtle);
+}
+.jh-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.min-w-0 { min-width: 0; }
+
+.jh-empty { text-align: center; padding: 56px 24px; }
+.jh-empty-icon {
+  width: 64px; height: 64px; border-radius: 50%; margin-bottom: 16px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--jh-surface-2); color: var(--jh-muted); font-size: 26px;
+}
+
+/* ---------- 15. Footer ---------- */
 .jh-footer { background: var(--jh-surface); border-top: 1px solid var(--jh-border); color: var(--jh-muted); font-size: 13px; }

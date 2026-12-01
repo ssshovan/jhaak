@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% from "partials/_page_header.html" import page_header %}
+{% block title %}My products{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
+  {{ page_header("My products", [("Seller Centre", None), ("My products", None)]) }}
+  <a class="btn btn-primary mb-4" href="{{ url_for('seller_products.new') }}"><i class="bi bi-plus-lg me-1"></i> Add product</a>
+</div>
+
+{# ---------- summary ---------- #}
+<div class="row g-3 mb-4">
+  {% for label, value, icon in [("Products", counts.all, "bi-box-seam"), ("Live", counts.active, "bi-check-circle"),
+                                ("Drafts", counts.draft, "bi-pencil"), ("Out of stock", counts.out_of_stock, "bi-exclamation-triangle")] %}
+    <div class="col-6 col-md-3">
+      <div class="jh-card"><div class="jh-card-body py-3 d-flex align-items-center gap-3">
+        <span class="jh-icon-tile"><i class="bi {{ icon }}"></i></span>
+        <div><div class="jh-h2">{{ value }}</div><div class="jh-caption">{{ label }}</div></div>
+      </div></div>
+    </div>
+  {% endfor %}
+</div>
+
+<div class="jh-card">
+  {# ---------- status tabs ---------- #}
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-3 border-bottom">
+    <div class="jh-segmented">
+      {% for key, label in [("all", "All"), ("active", "Live"), ("draft", "Drafts")] %}
+        <a class="{{ 'active' if status == key }}" href="{{ url_for('seller_products.index', status=key) }}">{{ label }}</a>
+      {% endfor %}
+    </div>
+    <span class="jh-caption">{{ products|length }} shown</span>
+  </div>
+
+  {% if products %}
+    <div class="table-responsive">
+      <table class="table jh-table align-middle mb-0">
+        <thead>
+          <tr><th>Product</th><th>Category</th><th class="text-end">Price</th><th class="text-end">Stock</th>
+              <th>Status</th><th class="text-end">Actions</th></tr>
+        </thead>
+        <tbody>
+          {% for p in products %}
+            <tr>
+              <td>
+                <div class="d-flex align-items-center gap-3">
+                  <div class="jh-thumb">
+                    {% if p.cover_image %}<img src="{{ p.cover_image }}" alt="">{% else %}<i class="bi bi-image"></i>{% endif %}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="fw-semibold text-truncate" style="max-width: 260px">{{ p.name }}</div>
+                    <div class="jh-caption">{{ p.tag_list|join(" · ") or "No tags" }}</div>
+                  </div>
+                </div>
+              </td>
+              <td>{{ p.category.name }}</td>
+              <td class="text-end fw-semibold">{{ p.price|taka }}</td>
+              <td class="text-end {{ 'text-danger fw-semibold' if not p.in_stock }}">{{ p.stock }}</td>
+              <td>
+                {% if p.is_draft %}<span class="jh-badge jh-badge-warning">Draft</span>
+                {% elif not p.in_stock %}<span class="jh-badge jh-badge-danger">Out of stock</span>
+                {% else %}<span class="jh-badge jh-badge-success">Live</span>{% endif %}
+              </td>
+              <td class="text-end text-nowrap">
+                <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('seller_products.edit', product_id=p.id) }}">
+                  <i class="bi bi-pencil"></i> Edit</a>
+                <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deleteModal"
+                        data-name="{{ p.name }}" data-action="{{ url_for('seller_products.delete', product_id=p.id) }}">
+                  <i class="bi bi-trash"></i></button>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="jh-empty">
+      <span class="jh-empty-icon"><i class="bi bi-box-seam"></i></span>
+      <h2 class="jh-h3">{{ "No products yet" if status == "all" else "Nothing here" }}</h2>
+      <p class="text-muted">Add your first product so buyers can find it in the catalog.</p>
+      <a class="btn btn-primary" href="{{ url_for('seller_products.new') }}"><i class="bi bi-plus-lg me-1"></i> Add product</a>
+    </div>
+  {% endif %}
+</div>
+
+{# ---------- delete confirmation (one modal, filled in by the button that opens it) ---------- #}
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-body p-4">
+        <h2 class="jh-h3" id="deleteModalTitle">Delete this product?</h2>
+        <p class="text-muted mb-0">“<span data-product-name></span>” and its images will be removed permanently.</p>
+      </div>
+      <div class="modal-footer border-0 pt-0 px-4 pb-4">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-danger">Delete</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // copy the product name and delete URL from the clicked button into the modal
+  document.getElementById("deleteModal").addEventListener("show.bs.modal", (event) => {
+    const button = event.relatedTarget;
+    event.target.querySelector("form").action = button.dataset.action;
+    event.target.querySelector("[data-product-name]").textContent = button.dataset.name;
+  });
+</script>
+{% endblock %}

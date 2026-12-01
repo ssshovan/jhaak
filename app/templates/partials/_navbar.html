@@ -22,6 +22,12 @@
         <li class="nav-item">
           <a class="nav-link {{ 'active' if request.endpoint == 'main.index' }}" href="{{ url_for('main.index') }}">Home</a>
         </li>
+        {% if current_user.is_authenticated and current_user.is_seller %}
+          <li class="nav-item">
+            <a class="nav-link {{ 'active' if request.blueprint == 'seller_products' }}"
+               href="{{ url_for('seller_products.index') }}">My products</a>
+          </li>
+        {% endif %}
       </ul>
 
       <ul class="navbar-nav align-items-lg-center gap-2">

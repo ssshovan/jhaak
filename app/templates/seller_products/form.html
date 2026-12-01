@@ -1,0 +1,107 @@
+{#
+  Add product / Edit product - follows Figma "SA-01 · Add product".
+  The Gemini "Write description & tags with AI" card is a Module 3 feature and is added later.
+#}
+{% extends "base.html" %}
+{% from "partials/_form_helpers.html" import render_field %}
+{% from "partials/_page_header.html" import page_header %}
+{% set editing = product is not none %}
+{% block title %}{{ "Edit product" if editing else "Add product" }}{% endblock %}
+
+{% block content %}
+{{ page_header("Edit product" if editing else "Add product",
+               [("My products", url_for('seller_products.index')), ("Edit" if editing else "Add product", None)]) }}
+
+<form method="post" enctype="multipart/form-data" novalidate>
+  {{ form.hidden_tag() }}
+  <div class="row g-4">
+    <div class="col-lg-8">
+
+      {# ---------- Basic details ---------- #}
+      <section class="jh-card mb-4"><div class="jh-card-body">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <h2 class="jh-h3 mb-0">Basic details</h2>
+          {% if editing %}
+            {% if product.is_draft %}<span class="jh-badge jh-badge-warning">Draft</span>
+            {% else %}<span class="jh-badge jh-badge-success">Live</span>{% endif %}
+          {% endif %}
+        </div>
+        <div class="row g-3">
+          <div class="col-md-6 col-xl-4">{{ render_field(form.name, placeholder="e.g. Xiaomi Redmi Buds 6") }}</div>
+          <div class="col-md-6 col-xl-3">{{ render_field(form.category_id) }}</div>
+          <div class="col-6 col-xl-3">{{ render_field(form.price, placeholder="1899", inputmode="decimal") }}</div>
+          <div class="col-6 col-xl-2">{{ render_field(form.stock, placeholder="40", inputmode="numeric") }}</div>
+        </div>
+
+        <label class="form-label">Images</label>
+        <div class="jh-image-grid" id="image-grid">
+          {% if editing %}
+            {% for image in product.images %}
+              {# ticking the hidden checkbox marks the image for removal on save #}
+              <label class="jh-image-tile" title="Click to remove / keep">
+                <img src="{{ image.url }}" alt="Product image {{ loop.index }}">
+                <input type="checkbox" class="d-none" name="remove_images" value="{{ image.id }}">
+                <span class="jh-image-remove"><i class="bi bi-x-lg"></i></span>
+                {% if loop.first %}<span class="jh-image-cover">Cover</span>{% endif %}
+              </label>
+            {% endfor %}
+          {% endif %}
+          <div id="new-image-previews" class="d-contents"></div>
+          <label class="jh-image-tile jh-upload-tile" for="{{ form.images.id }}">
+            <i class="bi bi-upload"></i>
+            <span>Upload</span>
+          </label>
+        </div>
+        {{ form.images(class="d-none", accept="image/jpeg,image/png,image/webp", multiple=True,
+                       **{"data-max": max_images, "data-existing": (product.images|length if editing else 0)}) }}
+        <div class="form-text">JPG, PNG or WEBP · up to {{ max_images }} images · the first image is the cover.
+          {% if editing %}Click an image to remove it.{% endif %}</div>
+        {% for error in form.images.errors %}<div class="text-danger jh-small mt-1">{{ error }}</div>{% endfor %}
+      </div></section>
+
+      {# ---------- Description & search tags ---------- #}
+      <section class="jh-card mb-4"><div class="jh-card-body">
+        <h2 class="jh-h3 mb-3">Description &amp; search tags</h2>
+        {{ render_field(form.description, rows=6,
+                        placeholder="What is it, key specs, warranty, what's in the box...") }}
+
+        <div class="mb-1">
+          {{ form.tags.label(class="form-label") }}
+          <div class="jh-tag-input form-control d-none {{ 'is-invalid' if form.tags.errors }}" data-tag-input>
+            <span class="jh-tag-chips"></span>
+            <input type="text" class="jh-tag-entry" placeholder="Type a tag and press Enter" aria-label="Add a search tag">
+          </div>
+          {# the real field: JS keeps it in sync with the chips (works without JS too) #}
+          {{ form.tags(class="form-control jh-tag-source mt-2", placeholder="camera, gaming, battery") }}
+          <div class="form-text">Buyers' search filters on these tags, e.g. “camera”, “gaming”, “battery”. Up to 10.</div>
+          {% for error in form.tags.errors %}<div class="text-danger jh-small mt-1">{{ error }}</div>{% endfor %}
+        </div>
+      </div></section>
+
+      {# ---------- Actions ---------- #}
+      <div class="d-flex flex-wrap justify-content-end align-items-center gap-2">
+        <a class="btn btn-link" href="{{ url_for('seller_products.index') }}">Cancel</a>
+        {{ form.save_draft(class="btn btn-outline-secondary") }}
+        {{ form.save(class="btn btn-primary") }}
+      </div>
+    </div>
+
+    {# ---------- Tips (right column) ---------- #}
+    <aside class="col-lg-4">
+      <div class="jh-card"><div class="jh-card-body">
+        <h2 class="jh-h3 mb-3">Tips for a good listing</h2>
+        <ul class="jh-tips">
+          <li>Put the model and variant in the name, e.g. “8/256GB”.</li>
+          <li>Add tags buyers would search for, such as <em>camera</em> or <em>battery</em>.</li>
+          <li>Use a clear first photo. It is the cover in the catalog.</li>
+          <li><strong>Save as draft</strong> keeps the product hidden until you are ready.</li>
+        </ul>
+      </div></div>
+    </aside>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/product_form.js') }}"></script>
+{% endblock %}
