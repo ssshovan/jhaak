@@ -63,7 +63,7 @@ app/
 | add a field to a form | the form class in `app/forms/` and the template that shows it |
 | add a new page / URL | a function with `@bp.route(...)` in `app/routes/<feature>.py` + a template |
 | change the navbar or footer | `app/templates/partials/_navbar.html`, `app/templates/base.html` |
-| change colours | `app/static/css/style.css` (`:root` variables) |
+| change colours, fonts, radius | `app/static/css/jhaak.css` (`:root` tokens, same names as the Figma variables `--jh-*`) |
 
 ## Team workflow
 
