@@ -1,0 +1,19 @@
+{#
+  Page header from Figma: small breadcrumb above a Heading/H1.
+    {% from "partials/_page_header.html" import page_header %}
+    {{ page_header("Add product", [("My products", url_for(...)), ("Add product", None)]) }}
+#}
+{% macro page_header(title, crumbs=None) %}
+  <div class="jh-page-header">
+    {% if crumbs %}
+      <div class="jh-breadcrumb">
+        {% for label, link in crumbs %}
+          {% if link %}<a href="{{ link }}">{{ label }}</a>{% else %}<span>{{ label }}</span>{% endif %}
+          {% if not loop.last %} / {% endif %}
+        {% endfor %}
+      </div>
+    {% endif %}
+    <h1 class="jh-h1 mb-0">{{ title }}</h1>
+    {% if caller %}<div class="mt-2">{{ caller() }}</div>{% endif %}
+  </div>
+{% endmacro %}
