@@ -1,0 +1,132 @@
+{#
+  Catalog - follows Figma "AI-01 · Catalog" (search card, filters sidebar, product grid)
+  and "AI-04" (no results + loosen-one-filter suggestions).
+  In Module 3 the "Ask Jhaak AI" (Gemini) tab is added to the search card.
+  Everything is one GET form, so all filters end up in the URL.
+#}
+{% extends "base.html" %}
+{% from "partials/_page_header.html" import page_header %}
+{% from "partials/_pagination.html" import pagination with context %}
+{% block title %}Catalog{% endblock %}
+
+{% block content %}
+{{ page_header("Find products", [("Home", url_for('main.index')), ("Catalog", None)]) }}
+
+<form method="get" action="{{ url_for('catalog.index') }}" id="catalog-form">
+
+  {# ---------- search card ---------- #}
+  <section class="jh-card jh-search-card mb-4"><div class="jh-card-body">
+    <div class="d-flex align-items-center gap-2 mb-3">
+      <i class="bi bi-search text-primary"></i>
+      <h2 class="jh-h3 mb-0">Search products</h2>
+    </div>
+    <div class="d-flex flex-column flex-sm-row gap-2">
+      <input type="search" name="q" value="{{ filters.q }}" class="form-control form-control-lg"
+             placeholder="Search by name, feature or tag, e.g. wireless earbuds" aria-label="Search products">
+      <button class="btn btn-primary px-4 text-nowrap" type="submit"><i class="bi bi-search me-1"></i> Search</button>
+    </div>
+
+    {% if chips %}
+      <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+        <span class="jh-caption me-1">Showing results for:</span>
+        {% for label, loosened in chips %}
+          <a class="jh-chip jh-chip-filter" href="{{ url_for('catalog.index', **loosened.to_args()) }}"
+             title="Remove this filter">{{ label }} <i class="bi bi-x"></i></a>
+        {% endfor %}
+        <a class="btn btn-link btn-sm" href="{{ url_for('catalog.index') }}">Clear all</a>
+      </div>
+    {% endif %}
+
+    {% for message in filters.errors %}
+      <div class="text-danger jh-small mt-2"><i class="bi bi-exclamation-circle me-1"></i>{{ message }}</div>
+    {% endfor %}
+  </div></section>
+
+  <div class="row g-4">
+    {# ---------- filters sidebar ---------- #}
+    <aside class="col-lg-3">
+      <button class="btn btn-outline-secondary w-100 d-lg-none mb-2" type="button"
+              data-bs-toggle="collapse" data-bs-target="#filters" aria-expanded="false" aria-controls="filters">
+        <i class="bi bi-funnel me-1"></i> Filters {% if chips %}({{ chips|length }}){% endif %}
+      </button>
+      <div class="collapse d-lg-block" id="filters">
+        <div class="jh-card"><div class="jh-card-body jh-filters">
+          <h2 class="jh-h3 mb-3"><i class="bi bi-funnel me-1"></i> Filters</h2>
+
+          <div class="jh-filter-title">Category</div>
+          {% for c in categories %}
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="category" value="{{ c.slug }}" id="cat-{{ c.slug }}"
+                     {{ "checked" if c.slug in filters.categories }}>
+              <label class="form-check-label" for="cat-{{ c.slug }}">{{ c.name }}</label>
+            </div>
+          {% endfor %}
+
+          <div class="jh-filter-title mt-3">Price range (৳)</div>
+          <div class="d-flex gap-2">
+            <input type="number" name="min_price" min="0" step="1" class="form-control" placeholder="Min" aria-label="Minimum price"
+                   value="{{ filters.to_args().get('min_price', '') }}">
+            <input type="number" name="max_price" min="0" step="1" class="form-control" placeholder="Max" aria-label="Maximum price"
+                   value="{{ filters.to_args().get('max_price', '') }}">
+          </div>
+
+          <div class="form-check mt-3">
+            <input class="form-check-input" type="checkbox" name="in_stock" value="1" id="in-stock" {{ "checked" if filters.in_stock }}>
+            <label class="form-check-label" for="in-stock">In stock only</label>
+          </div>
+
+          <button class="btn btn-outline-secondary w-100 mt-3" type="submit">Apply filters</button>
+        </div></div>
+      </div>
+    </aside>
+
+    {# ---------- results ---------- #}
+    <section class="col-lg-9">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div class="jh-small"><strong class="text-dark">{{ results.total }} product{{ "" if results.total == 1 else "s" }}</strong>
+          {% if results.pages > 1 %}<span class="text-muted"> · page {{ results.page }} of {{ results.pages }}</span>{% endif %}
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <label for="sort" class="jh-small text-muted">Sort</label>
+          <select id="sort" name="sort" class="form-select form-select-sm jh-sort" onchange="this.form.submit()">
+            {% for key, (label, _) in sorts.items() %}
+              <option value="{{ key }}" {{ "selected" if filters.sort == key }}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      {% if results.items %}
+        <div class="row g-3 g-md-4">
+          {% for p in results.items %}
+            <div class="col-sm-6 col-xl-4">{% include "partials/_product_card.html" %}</div>
+          {% endfor %}
+        </div>
+        {{ pagination(results, filters.to_args()) }}
+      {% else %}
+        <div class="jh-card"><div class="jh-empty">
+          <span class="jh-empty-icon"><i class="bi bi-search"></i></span>
+          {% if filters.has_filters %}
+            <h2 class="jh-h3">No products match {{ "all " ~ chips|length ~ " filters" if chips|length > 1 else "this search" }}</h2>
+            {% if suggestions %}
+              <p class="text-muted mb-3">Loosen one filter to see what is available:</p>
+              <div class="d-flex flex-wrap justify-content-center gap-2 mb-3">
+                {% for label, loosened, count in suggestions %}
+                  <a class="jh-chip jh-chip-suggestion" href="{{ url_for('catalog.index', **loosened.to_args()) }}">
+                    {{ label }} · {{ count }} result{{ "" if count == 1 else "s" }}</a>
+                {% endfor %}
+              </div>
+            {% else %}
+              <p class="text-muted mb-3">Try different words or fewer filters.</p>
+            {% endif %}
+            <a class="btn btn-link" href="{{ url_for('catalog.index') }}">Start a new search</a>
+          {% else %}
+            <h2 class="jh-h3">No products yet</h2>
+            <p class="text-muted mb-0">Sellers haven't listed anything yet. Check back soon.</p>
+          {% endif %}
+        </div></div>
+      {% endif %}
+    </section>
+  </div>
+</form>
+{% endblock %}

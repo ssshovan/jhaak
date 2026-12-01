@@ -31,12 +31,14 @@ def create_app(config_class=Config):
 
     # 3. register blueprints (each feature = one blueprint)
     from app.routes.auth import auth_bp
+    from app.routes.catalog import catalog_bp
     from app.routes.main import main_bp
     from app.routes.seller_products import seller_products_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(seller_products_bp)
+    app.register_blueprint(catalog_bp)
 
     # template filters ({{ price|taka }})
     from app.utils.filters import register_filters

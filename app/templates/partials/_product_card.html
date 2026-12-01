@@ -1,0 +1,25 @@
+{#
+  Product card - Figma "Product / Deal Card", Type=Product.
+  Group-deal progress (Module 2) and seller rating (Module 3) will be added to this card later.
+    {% include "partials/_product_card.html" %}   (expects a variable named p)
+#}
+<a class="jh-product-card" href="{{ url_for('catalog.detail', product_id=p.id) }}">
+  <div class="jh-product-media">
+    {% if p.cover_image %}
+      <img src="{{ p.cover_image }}" alt="{{ p.name }}" loading="lazy">
+    {% else %}
+      <i class="bi bi-image"></i>
+    {% endif %}
+  </div>
+  <div class="jh-product-body">
+    <div class="jh-overline mb-1">{{ p.category.name }}</div>
+    <h3 class="jh-product-name">{{ p.name }}</h3>
+    <div class="jh-product-price">{{ p.price|taka }}</div>
+    {% if p.in_stock %}
+      <div class="jh-stock jh-stock-in">In stock · {{ p.stock }} units</div>
+    {% else %}
+      <div class="jh-stock jh-stock-out">Out of stock</div>
+    {% endif %}
+    <div class="jh-caption mt-1"><i class="bi bi-shop me-1"></i>{{ p.seller.name }}</div>
+  </div>
+</a>

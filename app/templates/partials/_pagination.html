@@ -1,0 +1,26 @@
+{# Page links that keep every active filter:  pagination(results, filters.to_args()) #}
+{% macro pagination(results, args) %}
+  {% if results.pages > 1 %}
+    <nav aria-label="Result pages" class="mt-4">
+      <ul class="pagination justify-content-center jh-pagination">
+        <li class="page-item {{ 'disabled' if not results.has_prev }}">
+          <a class="page-link" href="{{ url_for(request.endpoint, page=results.prev_num, **args) if results.has_prev else '#' }}"
+             aria-label="Previous"><i class="bi bi-chevron-left"></i></a>
+        </li>
+        {% for n in results.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+          {% if n %}
+            <li class="page-item {{ 'active' if n == results.page }}">
+              <a class="page-link" href="{{ url_for(request.endpoint, page=n, **args) }}">{{ n }}</a>
+            </li>
+          {% else %}
+            <li class="page-item disabled"><span class="page-link">…</span></li>
+          {% endif %}
+        {% endfor %}
+        <li class="page-item {{ 'disabled' if not results.has_next }}">
+          <a class="page-link" href="{{ url_for(request.endpoint, page=results.next_num, **args) if results.has_next else '#' }}"
+             aria-label="Next"><i class="bi bi-chevron-right"></i></a>
+        </li>
+      </ul>
+    </nav>
+  {% endif %}
+{% endmacro %}
