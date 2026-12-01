@@ -1,9 +1,12 @@
 {% extends "base.html" %}
 {% block title %}Not allowed{% endblock %}
 {% block content %}
-<div class="text-center py-5">
-  <h1 class="display-4">403</h1>
-  <p class="lead">You don't have permission to open this page.</p>
-  <a class="btn btn-jhaak" href="{{ url_for('main.index') }}">Back to home</a>
+<div class="jh-card mx-auto text-center" style="max-width: 520px">
+  <div class="jh-card-body">
+    <span class="jh-icon-tile mb-3"><i class="bi bi-shield-lock"></i></span>
+    <h1 class="jh-h2 mb-1">You can't open this page</h1>
+    <p class="text-muted mb-4">Your account doesn't have permission for this page.</p>
+    <a class="btn btn-primary" href="{{ url_for('main.index') }}">Back to home</a>
+  </div>
 </div>
 {% endblock %}
