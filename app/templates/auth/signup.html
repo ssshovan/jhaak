@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "partials/_form_helpers.html" import render_field %}
+{% block title %}Sign up{% endblock %}
+
+{% block content %}
+<div class="card auth-card mx-auto shadow-sm">
+  <div class="card-body p-4">
+    <h1 class="h4 mb-3">Create your Jhaak account</h1>
+    <form method="post" novalidate>
+      {{ form.hidden_tag() }}
+      {{ render_field(form.name, placeholder="e.g. Rahim Uddin") }}
+      {{ render_field(form.email, placeholder="you@example.com") }}
+      {{ render_field(form.phone, placeholder="01712345678") }}
+      {{ render_field(form.role) }}
+      {{ render_field(form.password) }}
+      {{ render_field(form.confirm) }}
+      {{ form.submit(class="btn btn-jhaak w-100") }}
+    </form>
+    <p class="text-center mt-3 mb-0 small">
+      Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a>
+    </p>
+  </div>
+</div>
+{% endblock %}
