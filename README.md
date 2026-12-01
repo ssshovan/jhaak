@@ -15,7 +15,7 @@ CSE471 Lab Project, Section 03, Group 04.
 
 ## Run it on your PC
 
-1. Start **MySQL** from the XAMPP Control Panel and create the database (phpMyAdmin → New → `jhaak`, collation `utf8mb4_unicode_ci`).
+1. Start **MySQL** from the XAMPP Control Panel and create the database (phpMyAdmin → New → `jhaak_db`, collation `utf8mb4_unicode_ci`). Use a new, empty database: Flask-Migrate manages every table in it and would try to drop tables it does not know.
 2. In a terminal inside this folder:
 
 ```powershell
