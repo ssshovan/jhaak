@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% from "partials/_page_header.html" import page_header %}
+{% block title %}{{ product.name }}{% endblock %}
+
+{% block content %}
+{% if product.is_draft %}
+  <div class="jh-alert jh-alert-warning mb-4">
+    <i class="bi bi-eye-slash"></i>
+    <div><strong>Draft preview.</strong> Only you can see this page. Publish it from
+      <a href="{{ url_for('seller_products.edit', product_id=product.id) }}">Edit product</a>.</div>
+  </div>
+{% endif %}
+
+<div class="jh-breadcrumb mb-3">
+  <a href="{{ url_for('main.index') }}">Home</a> /
+  <a href="{{ url_for('catalog.index') }}">Catalog</a> /
+  <a href="{{ url_for('catalog.index', category=product.category.slug) }}">{{ product.category.name }}</a>
+</div>
+
+<div class="row g-4">
+  {# ---------- images ---------- #}
+  <div class="col-lg-6">
+    <div class="jh-card p-3">
+      <div class="jh-gallery-main">
+        {% if product.images %}
+          <img id="gallery-main" src="{{ product.images[0].url }}" alt="{{ product.name }}">
+        {% else %}
+          <i class="bi bi-image"></i>
+        {% endif %}
+      </div>
+      {% if product.images|length > 1 %}
+        <div class="d-flex flex-wrap gap-2 mt-3">
+          {% for image in product.images %}
+            <button type="button" class="jh-gallery-thumb {{ 'active' if loop.first }}" data-src="{{ image.url }}"
+                    aria-label="Show image {{ loop.index }}"><img src="{{ image.url }}" alt=""></button>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  {# ---------- details ---------- #}
+  <div class="col-lg-6">
+    <div class="jh-overline mb-2">{{ product.category.name }}</div>
+    <h1 class="jh-h1 mb-3">{{ product.name }}</h1>
+    <div class="jh-detail-price mb-2">{{ product.price|taka }}</div>
+    {% if product.in_stock %}
+      <div class="jh-stock jh-stock-in mb-4"><i class="bi bi-check-circle me-1"></i>In stock · {{ product.stock }} units</div>
+    {% else %}
+      <div class="jh-stock jh-stock-out mb-4"><i class="bi bi-x-circle me-1"></i>Out of stock</div>
+    {% endif %}
+
+    <div class="jh-card mb-3"><div class="jh-card-body py-3 d-flex align-items-center gap-3">
+      <span class="jh-avatar">{{ product.seller.initials }}</span>
+      <div>
+        <div class="jh-caption">Sold by</div>
+        <div class="fw-semibold text-dark">{{ product.seller.name }}</div>
+      </div>
+    </div></div>
+
+    <div class="jh-alert jh-alert-info mb-4">
+      <i class="bi bi-people"></i>
+      <div><strong>Buy together, pay less.</strong> When the seller opens a group deal for this product,
+        it will appear here with its price tiers.</div>
+    </div>
+
+    {% if is_owner %}
+      <a class="btn btn-outline-secondary mb-4" href="{{ url_for('seller_products.edit', product_id=product.id) }}">
+        <i class="bi bi-pencil me-1"></i> Edit this product</a>
+    {% endif %}
+
+    {% if product.description %}
+      <h2 class="jh-h3 mb-2">About this product</h2>
+      <p class="mb-4" style="white-space: pre-line">{{ product.description }}</p>
+    {% endif %}
+
+    {% if product.tag_list %}
+      <h2 class="jh-h3 mb-2">Tags</h2>
+      <div class="d-flex flex-wrap gap-2">
+        {% for tag in product.tag_list %}
+          <a class="jh-chip jh-chip-tag" href="{{ url_for('catalog.index', q=tag) }}">{{ tag }}</a>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+{# ---------- related ---------- #}
+{% if related %}
+  <section class="mt-5">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h2 class="jh-h2 mb-0">More in {{ product.category.name }}</h2>
+      <a class="btn btn-link" href="{{ url_for('catalog.index', category=product.category.slug) }}">See all</a>
+    </div>
+    <div class="row g-3 g-md-4">
+      {% for p in related %}
+        <div class="col-sm-6 col-lg-3">{% include "partials/_product_card.html" %}</div>
+      {% endfor %}
+    </div>
+  </section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // click a thumbnail to show it as the big image
+  document.querySelectorAll(".jh-gallery-thumb").forEach((thumb) => {
+    thumb.addEventListener("click", () => {
+      document.getElementById("gallery-main").src = thumb.dataset.src;
+      document.querySelectorAll(".jh-gallery-thumb").forEach((t) => t.classList.remove("active"));
+      thumb.classList.add("active");
+    });
+  });
+</script>
+{% endblock %}

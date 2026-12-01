@@ -65,6 +65,19 @@ app/
 | change the navbar or footer | `app/templates/partials/_navbar.html`, `app/templates/base.html` |
 | change colours, fonts, radius | `app/static/css/jhaak.css` (`:root` tokens, same names as the Figma variables `--jh-*`) |
 
+### Products and catalog (Module 1 – Shovan)
+
+| I want to... | Change this |
+|---|---|
+| add a product field (e.g. brand) | `Product` in `app/models/product.py` → migrate → `ProductForm` in `app/forms/product_forms.py` → `_fill_from_form()` in `app/services/product_service.py` → `templates/seller_products/form.html` (+ card/detail to show it) |
+| add a category | a new migration with `op.bulk_insert(...)` (see the first products migration) |
+| change the image limit or allowed types | `MAX_IMAGES_PER_PRODUCT`, `ALLOWED_EXTENSIONS` in `app/services/image_service.py` |
+| change tag rules | `normalize_tags()`, `MAX_TAGS` in `app/services/product_service.py` |
+| add a catalog filter | `CatalogFilters` (`from_args`, `to_args`, `chips`) and `build_query()` in `app/services/catalog_service.py` + the sidebar in `templates/catalog/index.html` |
+| add a sort option | the `SORTS` dict in `app/services/catalog_service.py` |
+| change products per page | `PER_PAGE` in `app/services/catalog_service.py` |
+| change the product card | `templates/partials/_product_card.html` (used by catalog, home and related products) |
+
 ## Team workflow
 
 - Never work on `main`. Create a branch per Jira task: `feature/SCRUM-12-transaction-ledger`
