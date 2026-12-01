@@ -36,6 +36,12 @@ class User(UserMixin, db.Model):
     def is_admin(self):
         return self.role == "admin"
 
+    @property
+    def initials(self):
+        """'Nusrat Rahman' -> 'NR' (shown in the navbar avatar)."""
+        parts = self.name.split()
+        return "".join(p[0] for p in parts[:2]).upper() or "?"
+
     def __repr__(self):
         return f"<User {self.email} ({self.role})>"
 

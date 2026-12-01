@@ -1,9 +1,12 @@
 {% extends "base.html" %}
 {% block title %}Not found{% endblock %}
 {% block content %}
-<div class="text-center py-5">
-  <h1 class="display-4">404</h1>
-  <p class="lead">This page doesn't exist.</p>
-  <a class="btn btn-jhaak" href="{{ url_for('main.index') }}">Back to home</a>
+<div class="jh-card mx-auto text-center" style="max-width: 520px">
+  <div class="jh-card-body">
+    <span class="jh-icon-tile mb-3"><i class="bi bi-compass"></i></span>
+    <h1 class="jh-h2 mb-1">Page not found</h1>
+    <p class="text-muted mb-4">The page you're looking for doesn't exist or was moved.</p>
+    <a class="btn btn-primary" href="{{ url_for('main.index') }}">Back to home</a>
+  </div>
 </div>
 {% endblock %}

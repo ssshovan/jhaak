@@ -1,0 +1,272 @@
+/* =====================================================================
+   Jhaak UI – implements the Figma design system
+   (Figma file "Jhaak" → page "01 · Cover & Design System").
+   Change a token here and every page follows.
+   ===================================================================== */
+
+/* ---------- 1. Tokens (Figma variables --jh-*) ---------- */
+:root {
+  /* brand */
+  --jh-primary: #4F46E5;
+  --jh-primary-hover: #4338CA;
+  --jh-primary-soft: #EEF2FF;
+  --jh-primary-border: #C7D2FE;
+
+  /* neutral */
+  --jh-ink: #0F172A;
+  --jh-body: #334155;
+  --jh-muted: #64748B;
+  --jh-subtle: #94A3B8;
+  --jh-border: #E2E8F0;
+  --jh-border-strong: #CBD5E1;
+  --jh-surface-2: #F1F5F9;
+  --jh-canvas: #F8FAFC;
+  --jh-surface: #FFFFFF;
+
+  /* status */
+  --jh-success: #16A34A;
+  --jh-success-soft: #DCFCE7;
+  --jh-success-ink: #166534;
+  --jh-danger: #DC2626;
+  --jh-danger-soft: #FEE2E2;
+  --jh-danger-ink: #991B1B;
+  --jh-warning: #D97706;
+  --jh-warning-soft: #FEF3C7;
+  --jh-warning-ink: #92400E;
+
+  /* integrations & AI (used in Module 3) */
+  --jh-telegram: #229ED9;
+  --jh-telegram-soft: #E0F2FE;
+  --jh-ai: #7C3AED;
+  --jh-ai-soft: #F5F3FF;
+
+  /* radius, shadow, focus */
+  --jh-radius-sm: 6px;
+  --jh-radius-md: 10px;
+  --jh-radius-lg: 14px;
+  --jh-shadow-card: 0 1px 3px rgba(15, 23, 42, .06), 0 1px 2px rgba(15, 23, 42, .04);
+  --jh-shadow-raised: 0 12px 32px -4px rgba(15, 23, 42, .12);
+  --jh-focus-ring: 0 0 0 4px rgba(79, 70, 229, .22);
+
+  /* Bootstrap overrides (Figma implementation notes) */
+  --bs-primary: var(--jh-primary);
+  --bs-primary-rgb: 79, 70, 229;
+  --bs-link-color: var(--jh-primary);
+  --bs-link-color-rgb: 79, 70, 229;
+  --bs-link-hover-color: var(--jh-primary-hover);
+  --bs-link-hover-color-rgb: 67, 56, 202;
+  --bs-border-color: var(--jh-border);
+  --bs-border-radius: var(--jh-radius-md);
+  --bs-body-font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --bs-body-font-size: 15px;
+  --bs-body-line-height: 1.6;
+  --bs-body-color: var(--jh-body);
+  --bs-body-bg: var(--jh-canvas);
+  --bs-secondary-color: var(--jh-muted);
+}
+
+/* ---------- 2. Typography (Figma text styles) ---------- */
+h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 { color: var(--jh-ink); }
+
+.jh-display { font-size: 40px; line-height: 48px; font-weight: 800; letter-spacing: -1px; color: var(--jh-ink); }
+.jh-h1      { font-size: 30px; line-height: 38px; font-weight: 700; letter-spacing: -.5px; color: var(--jh-ink); }
+.jh-h2      { font-size: 22px; line-height: 30px; font-weight: 700; letter-spacing: -.3px; color: var(--jh-ink); }
+.jh-h3      { font-size: 18px; line-height: 26px; font-weight: 600; color: var(--jh-ink); }
+.jh-small   { font-size: 13px; line-height: 20px; }
+.jh-caption { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--jh-muted); }
+.jh-overline {
+  font-size: 11px; line-height: 16px; font-weight: 700;
+  letter-spacing: .8px; text-transform: uppercase; color: var(--jh-muted);
+}
+.text-muted { color: var(--jh-muted) !important; }
+
+@media (max-width: 575.98px) {
+  .jh-display { font-size: 30px; line-height: 38px; }
+  .jh-h1 { font-size: 24px; line-height: 32px; }
+}
+
+/* ---------- 3. Layout: page header (breadcrumb + H1) ---------- */
+.jh-page-header { margin-bottom: 24px; }
+.jh-breadcrumb { font-size: 13px; color: var(--jh-muted); margin-bottom: 4px; }
+.jh-breadcrumb a { color: var(--jh-muted); text-decoration: none; }
+.jh-breadcrumb a:hover { color: var(--jh-primary); }
+
+/* ---------- 4. Navbar ---------- */
+.jh-navbar {
+  background: var(--jh-surface);
+  border-bottom: 1px solid var(--jh-border);
+  min-height: 68px;
+}
+.jh-brand {
+  display: inline-flex; align-items: center; gap: 10px;
+  font-size: 22px; font-weight: 800; color: var(--jh-ink); text-decoration: none;
+}
+.jh-brand:hover { color: var(--jh-ink); }
+.jh-seller-badge {
+  font-size: 12px; font-weight: 500; color: var(--jh-body);
+  background: var(--jh-surface-2); border: 1px solid var(--jh-border);
+  border-radius: var(--jh-radius-sm); padding: 2px 8px;
+}
+.jh-navbar .nav-link { color: var(--jh-body); font-weight: 500; padding: 8px 12px; }
+.jh-navbar .nav-link:hover { color: var(--jh-ink); }
+.jh-navbar .nav-link.active { color: var(--jh-primary); }
+.jh-avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--jh-primary-soft); color: var(--jh-primary);
+  font-size: 13px; font-weight: 700;
+}
+.jh-user-toggle { color: var(--jh-ink) !important; font-weight: 600; display: inline-flex; align-items: center; gap: 10px; }
+.dropdown-menu {
+  border: 1px solid var(--jh-border); border-radius: var(--jh-radius-md);
+  box-shadow: var(--jh-shadow-raised); padding: 6px;
+}
+.dropdown-item { border-radius: var(--jh-radius-sm); padding: 8px 12px; font-size: 14px; }
+
+/* ---------- 5. Cards ---------- */
+.jh-card,
+.card {
+  background: var(--jh-surface);
+  border: 1px solid var(--jh-border);
+  border-radius: var(--jh-radius-lg);
+  box-shadow: var(--jh-shadow-card);
+}
+.jh-card-body { padding: 28px; }
+@media (max-width: 575.98px) { .jh-card-body { padding: 20px; } }
+
+/* ---------- 6. Buttons (Primary / Secondary / Ghost / Danger / Telegram / AI) ---------- */
+.btn {
+  --bs-btn-font-weight: 600;
+  --bs-btn-padding-x: 18px;
+  --bs-btn-padding-y: 11px;
+  --bs-btn-font-size: 15px;
+  --bs-btn-border-radius: var(--jh-radius-md);
+  --bs-btn-focus-box-shadow: var(--jh-focus-ring);
+}
+.btn-sm {
+  --bs-btn-padding-x: 12px;
+  --bs-btn-padding-y: 6px;
+  --bs-btn-font-size: 13px;
+  --bs-btn-border-radius: var(--jh-radius-sm);
+}
+.btn-primary {
+  --bs-btn-bg: var(--jh-primary);
+  --bs-btn-border-color: var(--jh-primary);
+  --bs-btn-hover-bg: var(--jh-primary-hover);
+  --bs-btn-hover-border-color: var(--jh-primary-hover);
+  --bs-btn-active-bg: var(--jh-primary-hover);
+  --bs-btn-active-border-color: var(--jh-primary-hover);
+  --bs-btn-disabled-bg: var(--jh-primary);
+  --bs-btn-disabled-border-color: var(--jh-primary);
+}
+.btn-outline-secondary {          /* Figma "Secondary" */
+  --bs-btn-color: var(--jh-ink);
+  --bs-btn-bg: var(--jh-surface);
+  --bs-btn-border-color: var(--jh-border-strong);
+  --bs-btn-hover-color: var(--jh-ink);
+  --bs-btn-hover-bg: var(--jh-surface-2);
+  --bs-btn-hover-border-color: var(--jh-border-strong);
+  --bs-btn-active-color: var(--jh-ink);
+  --bs-btn-active-bg: var(--jh-surface-2);
+  --bs-btn-active-border-color: var(--jh-border-strong);
+}
+.btn-link {                        /* Figma "Ghost" */
+  --bs-btn-color: var(--jh-primary);
+  --bs-btn-hover-color: var(--jh-primary-hover);
+  text-decoration: none;
+}
+.btn-outline-danger {
+  --bs-btn-color: var(--jh-danger);
+  --bs-btn-border-color: var(--jh-danger);
+  --bs-btn-hover-bg: var(--jh-danger);
+  --bs-btn-hover-border-color: var(--jh-danger);
+}
+.btn-telegram {
+  --bs-btn-color: #fff; --bs-btn-bg: var(--jh-telegram); --bs-btn-border-color: var(--jh-telegram);
+  --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #1b8cc2; --bs-btn-hover-border-color: #1b8cc2;
+}
+.btn-ai {
+  --bs-btn-color: #fff; --bs-btn-bg: var(--jh-ai); --bs-btn-border-color: var(--jh-ai);
+  --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #6d28d9; --bs-btn-hover-border-color: #6d28d9;
+}
+
+/* ---------- 7. Form fields (Default / Focus / Error) ---------- */
+.form-label { font-size: 13px; font-weight: 600; color: var(--jh-ink); margin-bottom: 6px; }
+.form-control,
+.form-select {
+  background-color: var(--jh-surface);
+  border: 1px solid var(--jh-border-strong);
+  border-radius: var(--jh-radius-md);
+  padding: 11px 14px;
+  font-size: 15px;
+  color: var(--jh-ink);
+}
+.form-control::placeholder { color: var(--jh-subtle); }
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--jh-primary);
+  box-shadow: var(--jh-focus-ring);
+}
+.form-control.is-invalid,
+.form-select.is-invalid { border-color: var(--jh-danger); background-image: none; padding-right: 14px; }
+.form-control.is-invalid:focus,
+.form-select.is-invalid:focus { box-shadow: 0 0 0 4px rgba(220, 38, 38, .15); }
+.invalid-feedback { font-size: 12px; color: var(--jh-danger); margin-top: 4px; }
+.form-text { font-size: 12px; color: var(--jh-muted); margin-top: 4px; }
+.form-check-input:checked { background-color: var(--jh-primary); border-color: var(--jh-primary); }
+.form-check-input:focus { box-shadow: var(--jh-focus-ring); border-color: var(--jh-primary); }
+
+/* ---------- 8. Alerts (Info / Success / Error / Warning) ---------- */
+.jh-alert {
+  display: flex; gap: 12px; align-items: flex-start;
+  border: 1px solid; border-radius: var(--jh-radius-md);
+  padding: 14px 16px; color: var(--jh-body); font-size: 14px;
+}
+.jh-alert .bi { font-size: 18px; line-height: 1.2; }
+.jh-alert .btn-close { margin-left: auto; font-size: 11px; }
+.jh-alert-info    { background: var(--jh-primary-soft); border-color: var(--jh-primary-border); }
+.jh-alert-info .bi    { color: var(--jh-primary); }
+.jh-alert-success { background: var(--jh-success-soft); border-color: #86EFAC; }
+.jh-alert-success .bi { color: var(--jh-success); }
+.jh-alert-danger  { background: var(--jh-danger-soft); border-color: #FCA5A5; }
+.jh-alert-danger .bi  { color: var(--jh-danger); }
+.jh-alert-warning { background: var(--jh-warning-soft); border-color: #FCD34D; }
+.jh-alert-warning .bi { color: var(--jh-warning); }
+
+/* ---------- 9. Badges ---------- */
+.jh-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 12px; font-weight: 600; line-height: 16px;
+  padding: 4px 10px; border-radius: 999px;
+}
+.jh-badge-info    { background: var(--jh-primary-soft); color: var(--jh-primary); }
+.jh-badge-success { background: var(--jh-success-soft); color: var(--jh-success-ink); }
+.jh-badge-danger  { background: var(--jh-danger-soft); color: var(--jh-danger-ink); }
+.jh-badge-warning { background: var(--jh-warning-soft); color: var(--jh-warning-ink); }
+
+/* ---------- 10. Home page ---------- */
+.jh-hero {
+  position: relative; overflow: hidden;
+  background: var(--jh-surface);
+  border: 1px solid var(--jh-primary-border);
+  border-radius: var(--jh-radius-lg);
+  box-shadow: 0 0 0 4px var(--jh-primary-soft);
+  padding: 48px;
+}
+.jh-hero > * { position: relative; z-index: 1; }
+.jh-hero-circles { position: absolute; right: -60px; top: -40px; width: 380px; z-index: 0; opacity: .9; }
+@media (max-width: 767.98px) {
+  .jh-hero { padding: 28px; }
+  .jh-hero-circles { width: 220px; right: -90px; top: -60px; opacity: .35; }
+}
+.jh-icon-tile {
+  width: 44px; height: 44px; border-radius: var(--jh-radius-md);
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--jh-primary-soft); color: var(--jh-primary); font-size: 20px;
+}
+
+/* ---------- 11. Auth pages ---------- */
+.jh-auth-card { max-width: 460px; }
+
+/* ---------- 12. Footer ---------- */
+.jh-footer { background: var(--jh-surface); border-top: 1px solid var(--jh-border); color: var(--jh-muted); font-size: 13px; }

@@ -2,30 +2,47 @@
 {% block title %}Home{% endblock %}
 
 {% block content %}
-<section class="hero rounded-4 p-4 p-md-5 mb-4">
-  <h1 class="display-6 fw-bold">Buy in a flock, pay less.</h1>
-  <p class="lead mb-0">
-    Jhaak is a group buying platform: join a seller's deal, pay into escrow,
-    and get a lower price when the group reaches a price tier.
+<section class="jh-hero mb-4 mb-md-5">
+  {# the three Jhaak circles as decoration #}
+  <svg class="jh-hero-circles" viewBox="0 0 400 360" aria-hidden="true">
+    <circle cx="170" cy="150" r="140" fill="#4F46E5" fill-opacity=".14"/>
+    <circle cx="270" cy="190" r="120" fill="#818CF8" fill-opacity=".18"/>
+    <circle cx="190" cy="270" r="90" fill="#7C3AED" fill-opacity=".12"/>
+  </svg>
+
+  <div class="jh-overline mb-2">Group buying platform</div>
+  <h1 class="jh-display mb-3">Buy in a flock, pay less.</h1>
+  <p class="mb-4" style="max-width: 560px">
+    Jhaak e kino, kom e kino. Join a seller's deal, pay into escrow, and get a lower
+    price when the group reaches a price tier.
   </p>
+  {% if not current_user.is_authenticated %}
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-primary" href="{{ url_for('auth.signup') }}">Create an account</a>
+      <a class="btn btn-outline-secondary" href="{{ url_for('auth.login') }}">Log in</a>
+    </div>
+  {% endif %}
 </section>
 
-<div class="row g-3">
+<div class="row g-3 g-md-4">
   <div class="col-md-4">
-    <div class="card h-100"><div class="card-body">
-      <h5><i class="bi bi-search"></i> Find products</h5>
+    <div class="jh-card h-100"><div class="jh-card-body">
+      <span class="jh-icon-tile mb-3"><i class="bi bi-search"></i></span>
+      <h2 class="jh-h3 mb-1">Find products</h2>
       <p class="text-muted mb-0">Search the catalog and filter by category and price.</p>
     </div></div>
   </div>
   <div class="col-md-4">
-    <div class="card h-100"><div class="card-body">
-      <h5><i class="bi bi-people"></i> Join a group deal</h5>
+    <div class="jh-card h-100"><div class="jh-card-body">
+      <span class="jh-icon-tile mb-3"><i class="bi bi-people"></i></span>
+      <h2 class="jh-h3 mb-1">Join a group deal</h2>
       <p class="text-muted mb-0">The more buyers join, the lower the price for everyone.</p>
     </div></div>
   </div>
   <div class="col-md-4">
-    <div class="card h-100"><div class="card-body">
-      <h5><i class="bi bi-shop"></i> Sell in bulk</h5>
+    <div class="jh-card h-100"><div class="jh-card-body">
+      <span class="jh-icon-tile mb-3"><i class="bi bi-shop"></i></span>
+      <h2 class="jh-h3 mb-1">Sell in bulk</h2>
       <p class="text-muted mb-0">Sellers list products and create tiered group deals.</p>
     </div></div>
   </div>

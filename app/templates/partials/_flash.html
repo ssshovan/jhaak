@@ -1,8 +1,19 @@
-{# Shows messages sent with flash("text", "success" | "danger" | "warning" | "info") #}
+{#
+  Shows messages sent with flash("text", "success" | "danger" | "warning" | "info").
+  Styled as the Figma "Alert" component (icon + message on a soft background).
+#}
+{% set icons = {
+  "success": "bi-check-circle",
+  "danger": "bi-x-circle",
+  "warning": "bi-exclamation-triangle",
+  "info": "bi-info-circle",
+} %}
 {% with messages = get_flashed_messages(with_categories=true) %}
   {% for category, message in messages %}
-    <div class="alert alert-{{ category if category != 'message' else 'info' }} alert-dismissible fade show" role="alert">
-      {{ message }}
+    {% set kind = category if category in icons else "info" %}
+    <div class="jh-alert jh-alert-{{ kind }} alert fade show mb-4" role="alert">
+      <i class="bi {{ icons[kind] }}"></i>
+      <div>{{ message }}</div>
       <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
   {% endfor %}
