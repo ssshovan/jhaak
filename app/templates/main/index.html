@@ -16,19 +16,21 @@
     Jhaak e kino, kom e kino. Join a seller's deal, pay into escrow, and get a lower
     price when the group reaches a price tier.
   </p>
-  {% if not current_user.is_authenticated %}
-    <div class="d-flex flex-wrap gap-2">
-      <a class="btn btn-primary" href="{{ url_for('auth.signup') }}">Create an account</a>
-      <a class="btn btn-outline-secondary" href="{{ url_for('auth.login') }}">Log in</a>
-    </div>
-  {% endif %}
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-primary" href="{{ url_for('catalog.index') }}"><i class="bi bi-search me-1"></i> Browse catalog</a>
+    {% if not current_user.is_authenticated %}
+      <a class="btn btn-outline-secondary" href="{{ url_for('auth.signup') }}">Create an account</a>
+    {% elif current_user.is_seller %}
+      <a class="btn btn-outline-secondary" href="{{ url_for('seller_products.new') }}"><i class="bi bi-plus-lg me-1"></i> Add product</a>
+    {% endif %}
+  </div>
 </section>
 
 <div class="row g-3 g-md-4">
   <div class="col-md-4">
     <div class="jh-card h-100"><div class="jh-card-body">
       <span class="jh-icon-tile mb-3"><i class="bi bi-search"></i></span>
-      <h2 class="jh-h3 mb-1">Find products</h2>
+      <h2 class="jh-h3 mb-1"><a class="stretched-link text-reset text-decoration-none" href="{{ url_for('catalog.index') }}">Find products</a></h2>
       <p class="text-muted mb-0">Search the catalog and filter by category and price.</p>
     </div></div>
   </div>
@@ -47,4 +49,18 @@
     </div></div>
   </div>
 </div>
+
+{% if latest %}
+  <section class="mt-5">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h2 class="jh-h2 mb-0">New in the catalog</h2>
+      <a class="btn btn-link" href="{{ url_for('catalog.index') }}">See all</a>
+    </div>
+    <div class="row g-3 g-md-4">
+      {% for p in latest %}
+        <div class="col-sm-6 col-lg-3">{% include "partials/_product_card.html" %}</div>
+      {% endfor %}
+    </div>
+  </section>
+{% endif %}
 {% endblock %}
