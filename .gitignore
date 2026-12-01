@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- Jhaak ---
+# product images uploaded on a local machine
+app/static/uploads/
+# course instruction files (contain other students' info)
+instructions/
