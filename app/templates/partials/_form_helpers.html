@@ -1,0 +1,19 @@
+{#
+  render_field(form.email) prints a Bootstrap label + input + error message.
+  Use it in every form so all forms look the same:
+    {% from "partials/_form_helpers.html" import render_field %}
+    {{ render_field(form.name, placeholder="Your name") }}
+#}
+{% macro render_field(field, label=true, help=None) %}
+  <div class="mb-3">
+    {% if label and field.type not in ("BooleanField", "SubmitField", "CSRFTokenField", "HiddenField") %}
+      {{ field.label(class="form-label") }}
+    {% endif %}
+    {% set css = "form-select" if field.type in ("SelectField", "QuerySelectField") else "form-control" %}
+    {{ field(class=css ~ (" is-invalid" if field.errors else ""), **kwargs) }}
+    {% if help %}<div class="form-text">{{ help }}</div>{% endif %}
+    {% for error in field.errors %}
+      <div class="invalid-feedback">{{ error }}</div>
+    {% endfor %}
+  </div>
+{% endmacro %}

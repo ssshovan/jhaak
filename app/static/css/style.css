@@ -1,0 +1,26 @@
+/* Jhaak brand colours: change them here and the whole site follows. */
+:root {
+  --jhaak-primary: #0f766e;
+  --jhaak-primary-dark: #115e59;
+  --jhaak-accent: #f59e0b;
+}
+
+.bg-jhaak { background-color: var(--jhaak-primary); }
+
+.btn-jhaak {
+  background-color: var(--jhaak-primary);
+  border-color: var(--jhaak-primary);
+  color: #fff;
+}
+.btn-jhaak:hover,
+.btn-jhaak:focus {
+  background-color: var(--jhaak-primary-dark);
+  border-color: var(--jhaak-primary-dark);
+  color: #fff;
+}
+
+.hero {
+  background: linear-gradient(135deg, #ccfbf1, #fef3c7);
+}
+
+.auth-card { max-width: 440px; }
