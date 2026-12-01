@@ -1,7 +1,7 @@
 """
 App settings. Values come from the .env file (never committed to GitHub).
 
-Local:      DATABASE_URL=mysql+pymysql://root:@localhost/jhaak   (XAMPP)
+Local:      DATABASE_URL=mysql+pymysql://root:@localhost/jhaak_db   (XAMPP)
 Production: DATABASE_URL points to TiDB Cloud (set on Render).
 """
 import os
@@ -17,7 +17,7 @@ class Config:
 
     # Database
     SQLALCHEMY_DATABASE_URI = os.getenv(
-        "DATABASE_URL", "mysql+pymysql://root:@localhost/jhaak"
+        "DATABASE_URL", "mysql+pymysql://root:@localhost/jhaak_db"
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     # pre_ping + recycle: avoid "MySQL server has gone away" on idle connections
