@@ -25,12 +25,24 @@
         <li class="nav-item">
           <a class="nav-link {{ 'active' if request.blueprint == 'catalog' }}" href="{{ url_for('catalog.index') }}">Catalog</a>
         </li>
+
         {% if current_user.is_authenticated and current_user.is_seller %}
           <li class="nav-item">
             <a class="nav-link {{ 'active' if request.blueprint == 'seller_products' }}"
                href="{{ url_for('seller_products.index') }}">My products</a>
           </li>
         {% endif %}
+
+        {# SCRUM-17: Admin pickup point management #}
+        {% if current_user.is_authenticated and current_user.is_admin %}
+          <li class="nav-item">
+            <a class="nav-link {{ 'active' if request.blueprint == 'pickup_points' }}"
+               href="{{ url_for('pickup_points.index') }}">
+              <i class="bi bi-geo-alt me-1"></i>Pickup Points
+            </a>
+          </li>
+        {% endif %}
+
       </ul>
 
       <ul class="navbar-nav align-items-lg-center gap-2">
