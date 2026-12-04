@@ -1,11 +1,24 @@
 {% extends "base.html" %}
 
-{% block title %}Pickup Points{% endblock %}
+{% block title %}Pickup Points | Jhaak{% endblock %}
 
 {% block content %}
 
+<link rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<style>
+    #pickup-points-map {
+        height: 420px;
+        width: 100%;
+        border-radius: 16px;
+        z-index: 1;
+    }
+</style>
+
 <div class="container py-4">
 
+    <!-- PAGE HEADER -->
     <div class="d-flex flex-wrap justify-content-between
                 align-items-center gap-3 mb-4">
 
@@ -27,7 +40,47 @@
 
     </div>
 
+    <!-- MAP SECTION -->
+    <div class="jh-card border rounded-4 bg-white p-3 mb-4">
+
+        <div class="d-flex justify-content-between
+                    align-items-center mb-3">
+
+            <div>
+                <h5 class="fw-bold mb-1">
+                    <i class="bi bi-map text-primary"></i>
+                    Pickup Locations Map
+                </h5>
+
+                <p class="text-muted small mb-0">
+                    All saved pickup locations are displayed here.
+                </p>
+            </div>
+
+            <span class="jh-badge badge bg-primary">
+                {{ points|length }} Locations
+            </span>
+
+        </div>
+
+        <div id="pickup-points-map"></div>
+
+        <small class="text-muted d-block mt-2">
+            Map data © OpenStreetMap contributors.
+        </small>
+
+        {% if not points %}
+        <div class="text-center text-muted py-3">
+            No pickup locations available to display yet.
+        </div>
+        {% endif %}
+
+    </div>
+
+    <!-- PICKUP POINT CARDS -->
     {% if points %}
+
+    <h5 class="fw-bold mb-3">Saved Pickup Points</h5>
 
     <div class="row g-3">
 
@@ -137,5 +190,94 @@
     {% endif %}
 
 </div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const pickupPoints = [
+
+        {% for point in points %}
+        {
+            address: {{ point.address|tojson }},
+            latitude: {{ point.latitude|tojson }},
+            longitude: {{ point.longitude|tojson }},
+            active: {{ point.is_active|tojson }}
+        },
+        {% endfor %}
+
+    ];
+
+    // Default map position: Dhaka
+    const map = L.map("pickup-points-map").setView(
+        [23.8103, 90.4125],
+        7
+    );
+
+    L.tileLayer(
+        "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        {
+            maxZoom: 19,
+            attribution:
+                '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }
+    ).addTo(map);
+
+    const bounds = [];
+
+    pickupPoints.forEach(function (point) {
+
+        const lat = Number(point.latitude);
+        const lon = Number(point.longitude);
+
+        if (
+            !Number.isFinite(lat) ||
+            !Number.isFinite(lon) ||
+            lat < -90 || lat > 90 ||
+            lon < -180 || lon > 180
+        ) {
+            return;
+        }
+
+        const marker = L.marker([lat, lon]).addTo(map);
+
+        // Safe popup content
+        const popup = document.createElement("div");
+
+        const address = document.createElement("strong");
+        address.textContent = point.address;
+
+        const status = document.createElement("div");
+        status.className = "small mt-1";
+        status.textContent = point.active
+            ? "Active pickup point"
+            : "Inactive pickup point";
+
+        popup.appendChild(address);
+        popup.appendChild(status);
+
+        marker.bindPopup(popup);
+
+        bounds.push([lat, lon]);
+
+    });
+
+    // Automatically adjust map to saved pickup points.
+    if (bounds.length === 1) {
+
+        map.setView(bounds[0], 14);
+
+    } else if (bounds.length > 1) {
+
+        map.fitBounds(bounds, {
+            padding: [30, 30],
+            maxZoom: 14
+        });
+
+    }
+
+});
+</script>
 
 {% endblock %}

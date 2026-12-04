@@ -1,6 +1,8 @@
+"""Admin routes for pickup point management."""
+
 from flask import (
-    Blueprint, abort, flash,
-    redirect, render_template, url_for
+    Blueprint, abort, flash, jsonify, redirect,
+    render_template, request, url_for
 )
 
 from app.extensions import db
@@ -35,6 +37,28 @@ def index():
         "pickup_points/index.html",
         points=points
     )
+
+
+@pickup_points_bp.route("/search")
+@role_required("admin")
+def search():
+    query = request.args.get("q", "").strip()
+
+    if len(query) < 3 or len(query) > 200:
+        return jsonify({
+            "results": [],
+            "error": "Enter an address between 3 and 200 characters."
+        }), 400
+
+    try:
+        results = pickup_service.search_addresses(query)
+    except pickup_service.GeocodingUnavailable:
+        return jsonify({
+            "results": [],
+            "error": "Address search is temporarily unavailable. Please try again."
+        }), 502
+
+    return jsonify({"results": results})
 
 
 @pickup_points_bp.route("/new", methods=["GET", "POST"])
