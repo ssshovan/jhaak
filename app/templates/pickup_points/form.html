@@ -1,122 +1,157 @@
 {% extends "base.html" %}
 
-{% block title %}{{ title }}{% endblock %}
+{% block title %}{{ title }} | Jhaak{% endblock %}
 
 {% block content %}
+
+<link rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<style>
+    #pickup-map {
+        height: 360px;
+        width: 100%;
+        border-radius: 14px;
+        z-index: 1;
+    }
+
+    .pickup-search-results {
+        max-height: 230px;
+        overflow-y: auto;
+    }
+</style>
 
 <div class="container py-4">
 
     <div class="row justify-content-center">
-
-        <div class="col-lg-8">
+        <div class="col-lg-9">
 
             <a href="{{ url_for('pickup_points.index') }}"
                class="text-decoration-none">
-
                 <i class="bi bi-arrow-left"></i>
                 Back to pickup points
-
             </a>
 
-            <div class="jh-card border rounded-4
-                        bg-white p-4 mt-3">
+            <div class="jh-card border rounded-4 bg-white p-4 mt-3">
 
                 <h2 class="fw-bold mb-2">{{ title }}</h2>
 
                 <p class="text-muted mb-4">
-                    Enter the details of the collection location.
+                    Search for an address and select your pickup location on the map.
                 </p>
 
                 <form method="POST">
 
                     {{ form.hidden_tag() }}
 
-                    <div class="mb-3">
+                    <!-- ADDRESS SEARCH -->
+                    <div class="mb-4">
 
-                        {{ form.address.label(
-                            class="form-label"
-                        ) }}
+                        {{ form.address.label(class="form-label fw-semibold") }}
 
-                        {{ form.address(
-                            class="form-control",
-                            placeholder="Enter pickup address"
-                        ) }}
+                        <div class="input-group">
+
+                            {{ form.address(
+                                class="form-control",
+                                id="pickup-address",
+                                placeholder="Search an address or location"
+                            ) }}
+
+                            <button type="button"
+                                    class="btn btn-primary"
+                                    id="search-address">
+                                <i class="bi bi-search"></i>
+                                Search
+                            </button>
+
+                        </div>
 
                         {% for error in form.address.errors %}
-                        <div class="text-danger small">
-                            {{ error }}
-                        </div>
+                        <div class="text-danger small">{{ error }}</div>
                         {% endfor %}
+
+                        <div id="search-status"
+                             class="small mt-2"
+                             role="status"></div>
+
+                        <div id="search-results"
+                             class="list-group pickup-search-results mt-2">
+                        </div>
 
                     </div>
 
+                    <!-- MAP -->
+                    <div class="mb-4">
+
+                        <label class="form-label fw-semibold">
+                            Select pickup location
+                        </label>
+
+                        <div id="pickup-map"></div>
+
+                        <small class="text-muted d-block mt-2">
+                            Select an address from search results or click directly on the map.
+                        </small>
+
+                        <small class="text-muted">
+                            Map data © OpenStreetMap contributors.
+                        </small>
+
+                    </div>
+
+                    <!-- COORDINATES -->
                     <div class="row">
 
                         <div class="col-md-6 mb-3">
 
-                            {{ form.latitude.label(
-                                class="form-label"
-                            ) }}
+                            {{ form.latitude.label(class="form-label fw-semibold") }}
 
                             {{ form.latitude(
                                 class="form-control",
+                                id="pickup-latitude",
                                 step="any"
                             ) }}
 
                             {% for error in form.latitude.errors %}
-                            <div class="text-danger small">
-                                {{ error }}
-                            </div>
+                            <div class="text-danger small">{{ error }}</div>
                             {% endfor %}
 
                         </div>
 
                         <div class="col-md-6 mb-3">
 
-                            {{ form.longitude.label(
-                                class="form-label"
-                            ) }}
+                            {{ form.longitude.label(class="form-label fw-semibold") }}
 
                             {{ form.longitude(
                                 class="form-control",
+                                id="pickup-longitude",
                                 step="any"
                             ) }}
 
                             {% for error in form.longitude.errors %}
-                            <div class="text-danger small">
-                                {{ error }}
-                            </div>
+                            <div class="text-danger small">{{ error }}</div>
                             {% endfor %}
 
                         </div>
 
                     </div>
 
+                    <!-- ACTIVE STATUS -->
                     <div class="form-check mb-4">
 
-                        {{ form.is_active(
-                            class="form-check-input"
-                        ) }}
+                        {{ form.is_active(class="form-check-input") }}
 
-                        {{ form.is_active.label(
-                            class="form-check-label"
-                        ) }}
+                        {{ form.is_active.label(class="form-check-label") }}
 
                     </div>
 
                     <div class="d-flex gap-2">
 
-                        {{ form.submit(
-                            class="btn btn-primary"
-                        ) }}
+                        {{ form.submit(class="btn btn-primary") }}
 
-                        <a href="{{ url_for(
-                            'pickup_points.index'
-                        ) }}"
+                        <a href="{{ url_for('pickup_points.index') }}"
                            class="btn btn-outline-secondary">
-
                             Cancel
-
                         </a>
 
                     </div>
@@ -126,9 +161,251 @@
             </div>
 
         </div>
-
     </div>
 
 </div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const addressInput = document.getElementById("pickup-address");
+    const latInput = document.getElementById("pickup-latitude");
+    const lonInput = document.getElementById("pickup-longitude");
+
+    const searchButton = document.getElementById("search-address");
+    const searchStatus = document.getElementById("search-status");
+    const resultsContainer = document.getElementById("search-results");
+
+    const searchEndpoint = {{ url_for("pickup_points.search")|tojson }};
+
+    const initialLat = {{ form.latitude.data|tojson }};
+    const initialLon = {{ form.longitude.data|tojson }};
+
+    // Default map position: Dhaka
+    const hasInitialCoordinates =
+        initialLat !== null &&
+        initialLon !== null &&
+        Number.isFinite(Number(initialLat)) &&
+        Number.isFinite(Number(initialLon));
+
+    const map = L.map("pickup-map").setView(
+        hasInitialCoordinates
+            ? [Number(initialLat), Number(initialLon)]
+            : [23.8103, 90.4125],
+        hasInitialCoordinates ? 15 : 7
+    );
+
+    L.tileLayer(
+        "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        {
+            maxZoom: 19,
+            attribution:
+                '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }
+    ).addTo(map);
+
+    let marker = null;
+
+    function setStatus(message, type = "normal") {
+
+        searchStatus.textContent = message;
+
+        searchStatus.className = "small mt-2";
+
+        if (type === "error") {
+            searchStatus.classList.add("text-danger");
+        } else if (type === "success") {
+            searchStatus.classList.add("text-success");
+        } else {
+            searchStatus.classList.add("text-muted");
+        }
+    }
+
+    function setMarker(lat, lon, label) {
+
+        if (!marker) {
+            marker = L.marker([lat, lon]).addTo(map);
+        } else {
+            marker.setLatLng([lat, lon]);
+        }
+
+        if (label) {
+            const popup = document.createElement("div");
+            popup.textContent = label;
+            marker.bindPopup(popup);
+        }
+
+        map.setView([lat, lon], 15);
+    }
+
+    // Existing coordinates when editing a pickup point.
+    if (hasInitialCoordinates) {
+        setMarker(
+            Number(initialLat),
+            Number(initialLon),
+            addressInput.value
+        );
+    }
+
+    // Search address only when the admin explicitly submits.
+    async function searchAddress() {
+
+        const query = addressInput.value.trim();
+
+        if (query.length < 3) {
+            setStatus("Enter at least 3 characters.", "error");
+            return;
+        }
+
+        searchButton.disabled = true;
+        searchButton.textContent = "Searching...";
+
+        resultsContainer.replaceChildren();
+
+        setStatus("Searching for locations...");
+
+        try {
+
+            const url = new URL(searchEndpoint, window.location.origin);
+            url.searchParams.set("q", query);
+
+            const response = await fetch(url, {
+                headers: {
+                    "Accept": "application/json"
+                }
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || "Address search failed.");
+            }
+
+            if (!data.results || data.results.length === 0) {
+                setStatus("No matching locations found.", "error");
+                return;
+            }
+
+            setStatus(
+                "Select one of the matching addresses below.",
+                "success"
+            );
+
+            data.results.forEach(function (item) {
+
+                const button = document.createElement("button");
+
+                button.type = "button";
+                button.className =
+                    "list-group-item list-group-item-action";
+
+                button.textContent = item.display_name;
+
+                button.addEventListener("click", function () {
+
+                    const lat = Number(item.lat);
+                    const lon = Number(item.lon);
+
+                    if (!Number.isFinite(lat) ||
+                        !Number.isFinite(lon)) {
+                        setStatus("Invalid location coordinates.", "error");
+                        return;
+                    }
+
+                    addressInput.value = item.display_name;
+
+                    latInput.value = lat.toFixed(6);
+                    lonInput.value = lon.toFixed(6);
+
+                    setMarker(lat, lon, item.display_name);
+
+                    resultsContainer.replaceChildren();
+
+                    setStatus(
+                        "Location selected. Coordinates populated successfully.",
+                        "success"
+                    );
+
+                });
+
+                resultsContainer.appendChild(button);
+
+            });
+
+        } catch (error) {
+
+            setStatus(
+                error.message || "Address service is unavailable.",
+                "error"
+            );
+
+        } finally {
+
+            searchButton.disabled = false;
+
+            searchButton.innerHTML =
+                '<i class="bi bi-search"></i> Search';
+
+        }
+    }
+
+    searchButton.addEventListener("click", searchAddress);
+
+    addressInput.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            searchAddress();
+        }
+    });
+
+    // Clicking directly on the map also selects coordinates.
+    map.on("click", function (event) {
+
+        const lat = event.latlng.lat;
+        const lon = event.latlng.lng;
+
+        latInput.value = lat.toFixed(6);
+        lonInput.value = lon.toFixed(6);
+
+        setMarker(
+            lat,
+            lon,
+            addressInput.value || "Selected pickup location"
+        );
+
+        setStatus(
+            "Map coordinates selected successfully.",
+            "success"
+        );
+
+    });
+
+    // Update marker when coordinates are manually edited.
+    function updateMarkerFromCoordinates() {
+
+        const lat = Number(latInput.value);
+        const lon = Number(lonInput.value);
+
+        if (
+            latInput.value.trim() === "" ||
+            lonInput.value.trim() === "" ||
+            !Number.isFinite(lat) ||
+            !Number.isFinite(lon) ||
+            lat < -90 || lat > 90 ||
+            lon < -180 || lon > 180
+        ) {
+            return;
+        }
+
+        setMarker(lat, lon, addressInput.value);
+    }
+
+    latInput.addEventListener("change", updateMarkerFromCoordinates);
+    lonInput.addEventListener("change", updateMarkerFromCoordinates);
+
+});
+</script>
 
 {% endblock %}
