@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}{{ tx.reference_code }} - Transaction Details{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="mb-3">
+    <a href="{{ url_for('transactions.index') }}" class="btn btn-sm btn-outline-secondary">
+      &larr; Back to Ledger
+    </a>
+  </div>
+
+  <div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <span class="fw-bold">{{ tx.reference_code }}</span>
+      <span class="badge bg-secondary">{{ tx.transaction_type.value }}</span>
+    </div>
+    <div class="card-body">
+      <dl class="row mb-0">
+        <dt class="col-sm-3">Amount</dt>
+        <dd class="col-sm-9 fw-bold">{{ tx.currency }} {{ "%.2f"|format(tx.amount) }}</dd>
+
+        <dt class="col-sm-3">Escrow Status</dt>
+        <dd class="col-sm-9">{{ tx.escrow_status.value if tx.escrow_status else "Not Applicable" }}</dd>
+
+        <dt class="col-sm-3">Deal ID</dt>
+        <dd class="col-sm-9">{{ "#" ~ tx.deal_id if tx.deal_id else "—" }}</dd>
+
+        <dt class="col-sm-3">User ID</dt>
+        <dd class="col-sm-9">#{{ tx.user_id }}</dd>
+
+        <dt class="col-sm-3">Gateway Transaction ID</dt>
+        <dd class="col-sm-9">{{ tx.gateway_tran_id or "—" }}</dd>
+
+        <dt class="col-sm-3">Description</dt>
+        <dd class="col-sm-9">{{ tx.description or "—" }}</dd>
+
+        <dt class="col-sm-3">Created At (UTC)</dt>
+        <dd class="col-sm-9">{{ tx.created_at.strftime("%Y-%m-%d %H:%M:%S") }}</dd>
+
+        <dt class="col-sm-3">Updated At (UTC)</dt>
+        <dd class="col-sm-9">{{ tx.updated_at.strftime("%Y-%m-%d %H:%M:%S") }}</dd>
+      </dl>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -53,6 +53,16 @@
             </a>
           </li>
         {% endif %}
+        
+        {# SCRUM-22: Transaction ledger #}
+        {% if current_user.is_authenticated %}
+          <li class="nav-item">
+            <a class="nav-link {{ 'active' if request.blueprint == 'transactions' }}"
+               href="{{ url_for('transactions.index') }}">
+              <i class="bi bi-receipt me-1"></i>Transactions
+            </a>
+          </li>
+        {% endif %}
       </ul>
 
       <ul class="navbar-nav align-items-lg-center gap-2">
