@@ -29,15 +29,15 @@
     {% if chips %}
       <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
         <span class="jh-caption me-1">Showing results for:</span>
-        {% for label, loosened in chips %}
-          <a class="jh-chip jh-chip-filter" href="{{ url_for('catalog.index', **loosened.to_args()) }}"
+        {% for label, chip_args in chips %}
+          <a class="jh-chip jh-chip-filter" href="{{ url_for('catalog.index', **chip_args) }}"
              title="Remove this filter">{{ label }} <i class="bi bi-x"></i></a>
         {% endfor %}
         <a class="btn btn-link btn-sm" href="{{ url_for('catalog.index') }}">Clear all</a>
       </div>
     {% endif %}
 
-    {% for message in filters.errors %}
+    {% for message in errors %}
       <div class="text-danger jh-small mt-2"><i class="bi bi-exclamation-circle me-1"></i>{{ message }}</div>
     {% endfor %}
   </div></section>
@@ -57,7 +57,7 @@
           {% for c in categories %}
             <div class="form-check">
               <input class="form-check-input" type="checkbox" name="category" value="{{ c.slug }}" id="cat-{{ c.slug }}"
-                     {{ "checked" if c.slug in filters.categories }}>
+                     {{ "checked" if c.slug in filters.category }}>
               <label class="form-check-label" for="cat-{{ c.slug }}">{{ c.name }}</label>
             </div>
           {% endfor %}
@@ -65,9 +65,9 @@
           <div class="jh-filter-title mt-3">Price range (৳)</div>
           <div class="d-flex gap-2">
             <input type="number" name="min_price" min="0" step="1" class="form-control" placeholder="Min" aria-label="Minimum price"
-                   value="{{ filters.to_args().get('min_price', '') }}">
+                   value="{{ args.get('min_price', '') }}">
             <input type="number" name="max_price" min="0" step="1" class="form-control" placeholder="Max" aria-label="Maximum price"
-                   value="{{ filters.to_args().get('max_price', '') }}">
+                   value="{{ args.get('max_price', '') }}">
           </div>
 
           <div class="form-check mt-3">
@@ -102,17 +102,17 @@
             <div class="col-sm-6 col-xl-4">{% include "partials/_product_card.html" %}</div>
           {% endfor %}
         </div>
-        {{ pagination(results, filters.to_args()) }}
+        {{ pagination(results, args) }}
       {% else %}
         <div class="jh-card"><div class="jh-empty">
           <span class="jh-empty-icon"><i class="bi bi-search"></i></span>
-          {% if filters.has_filters %}
+          {% if has_filters %}
             <h2 class="jh-h3">No products match {{ "all " ~ chips|length ~ " filters" if chips|length > 1 else "this search" }}</h2>
             {% if suggestions %}
               <p class="text-muted mb-3">Loosen one filter to see what is available:</p>
               <div class="d-flex flex-wrap justify-content-center gap-2 mb-3">
-                {% for label, loosened, count in suggestions %}
-                  <a class="jh-chip jh-chip-suggestion" href="{{ url_for('catalog.index', **loosened.to_args()) }}">
+                {% for label, chip_args, count in suggestions %}
+                  <a class="jh-chip jh-chip-suggestion" href="{{ url_for('catalog.index', **chip_args) }}">
                     {{ label }} · {{ count }} result{{ "" if count == 1 else "s" }}</a>
                 {% endfor %}
               </div>
