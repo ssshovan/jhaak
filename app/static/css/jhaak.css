@@ -214,6 +214,16 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 { color: var(--jh-ink); }
 .form-select.is-invalid:focus { box-shadow: 0 0 0 4px rgba(220, 38, 38, .15); }
 .invalid-feedback { font-size: 12px; color: var(--jh-danger); margin-top: 4px; }
 .form-text { font-size: 12px; color: var(--jh-muted); margin-top: 4px; }
+.form-check-input {
+  width: 18px;
+  height: 18px;
+  margin-top: 0.15em;
+  background-color: var(--jh-surface);          /* white box instead of the grey page colour */
+  border: 1.5px solid var(--jh-subtle);         /* visible grey border */
+  cursor: pointer;
+}
+.form-check-input:hover { border-color: var(--jh-primary); }
+.form-check-label { cursor: pointer; }
 .form-check-input:checked { background-color: var(--jh-primary); border-color: var(--jh-primary); }
 .form-check-input:focus { box-shadow: var(--jh-focus-ring); border-color: var(--jh-primary); }
 
