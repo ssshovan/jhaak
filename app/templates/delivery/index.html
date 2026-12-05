@@ -1,0 +1,307 @@
+{% extends "base.html" %}
+
+{% block title %}Delivery Options{% endblock %}
+
+{% block content %}
+
+<div class="container py-4">
+
+    <div class="row justify-content-center">
+
+        <div class="col-lg-8">
+
+            <h2 class="fw-bold mb-2">Delivery Options</h2>
+
+            <p class="text-muted mb-4">
+                Choose how you want to receive your order.
+            </p>
+
+            <div class="jh-card border rounded-4 bg-white p-4">
+
+                <form method="POST">
+
+                    {{ form.hidden_tag() }}
+
+                    <h5 class="fw-bold mb-3">
+                        Delivery method
+                    </h5>
+
+                    {% for option in form.delivery_method %}
+
+                    <div class="border rounded-3 p-3 mb-3">
+
+                        <div class="form-check">
+
+                            {{ option(class="form-check-input") }}
+
+                            <label class="form-check-label fw-semibold"
+                                   for="{{ option.id }}">
+
+                                {% if option.data == "pickup" %}
+                                    <i class="bi bi-geo-alt text-primary me-2"></i>
+                                {% else %}
+                                    <i class="bi bi-truck text-primary me-2"></i>
+                                {% endif %}
+
+                                {{ option.label.text }}
+
+                            </label>
+
+                        </div>
+
+                        <div class="text-muted small ms-4 mt-1">
+
+                            {% if option.data == "pickup" %}
+                                Collect from an available pickup location.
+                            {% else %}
+                                Receive your order at your address.
+                            {% endif %}
+
+                        </div>
+
+                    </div>
+
+                    {% endfor %}
+
+                    <!-- PICKUP OPTION -->
+
+                    <div id="pickup-section" class="mb-4" hidden>
+
+                        {{ form.pickup_point_id.label(
+                            class="form-label fw-semibold"
+                        ) }}
+
+                        {{ form.pickup_point_id(
+                            class="form-select"
+                        ) }}
+
+                        {% if not active_ids %}
+                        <p class="text-muted small mt-2">
+                            No active pickup points are currently available.
+                        </p>
+                        {% endif %}
+
+                    </div>
+
+                    <!-- HOME DELIVERY OPTION -->
+
+                    <div id="home-section" hidden>
+
+                        <div class="mb-3">
+
+                            {{ form.region.label(
+                                class="form-label fw-semibold"
+                            ) }}
+
+                            {{ form.region(
+                                class="form-select"
+                            ) }}
+
+                        </div>
+
+                        <div class="mb-4">
+
+                            {{ form.address.label(
+                                class="form-label fw-semibold"
+                            ) }}
+
+                            {{ form.address(
+                                class="form-control",
+                                rows=4,
+                                placeholder="Enter your complete delivery address"
+                            ) }}
+
+                        </div>
+
+                    </div>
+
+                    {% for field, errors in form.errors.items() %}
+                        {% for error in errors %}
+                            <div class="text-danger small mb-2">
+                                {{ error }}
+                            </div>
+                        {% endfor %}
+                    {% endfor %}
+
+                    <!-- PRICE INFORMATION -->
+
+                    <div class="border rounded-3 p-3 mb-4 bg-light">
+
+                        <h6 class="fw-bold mb-3">
+                            Delivery charges
+                        </h6>
+
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Pickup Point</span>
+                            <span>{{ rates.pickup|taka }}</span>
+                        </div>
+
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Inside Dhaka</span>
+                            <span>{{ rates.inside|taka }}</span>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <span>Outside Dhaka</span>
+                            <span>{{ rates.outside|taka }}</span>
+                        </div>
+
+                        <hr>
+
+                        <div class="d-flex justify-content-between
+                                    align-items-center">
+
+                            <strong>Delivery charge</strong>
+
+                            <h3 class="text-primary fw-bold mb-0"
+                                id="delivery-charge"
+                                aria-live="polite">
+                                --
+                            </h3>
+
+                        </div>
+
+                    </div>
+
+                    {{ form.submit(
+                        class="btn btn-primary w-100"
+                    ) }}
+
+                </form>
+
+            </div>
+
+            <!-- SAVED DELIVERY SELECTION -->
+
+            {% if selection %}
+
+            <div class="jh-card border rounded-4
+                        bg-white p-4 mt-4">
+
+                <h5 class="fw-bold mb-3">
+                    <i class="bi bi-check-circle-fill text-success me-2"></i>
+                    Saved Delivery Selection
+                </h5>
+
+                <p>
+                    <strong>Method:</strong>
+
+                    {% if selection.delivery_method == "pickup" %}
+                        Pickup Point
+                    {% else %}
+                        Home Delivery
+                    {% endif %}
+                </p>
+
+                {% if selection.region %}
+                <p>
+                    <strong>Region:</strong>
+
+                    {% if selection.region == "inside" %}
+                        Inside Dhaka
+                    {% else %}
+                        Outside Dhaka
+                    {% endif %}
+                </p>
+                {% endif %}
+
+                <p>
+                    <strong>Address:</strong>
+                    {{ selection.address }}
+                </p>
+
+                <p class="mb-0">
+                    <strong>Saved delivery charge:</strong>
+                    <span class="text-primary fw-bold">
+                        {{ selection.delivery_charge|taka }}
+                    </span>
+                </p>
+
+                {% if selection.delivery_method == "pickup"
+                      and selection.pickup_point_id not in active_ids %}
+                    <p class="text-danger small mt-3 mb-0">
+                        Your previous pickup point is no longer available.
+                        Please select another location.
+                    </p>
+                {% endif %}
+
+            </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const methods = document.querySelectorAll(
+        'input[name="delivery_method"]'
+    );
+
+    const pickupSection = document.getElementById(
+        "pickup-section"
+    );
+
+    const homeSection = document.getElementById(
+        "home-section"
+    );
+
+    const region = document.getElementById("region");
+
+    const chargeText = document.getElementById(
+        "delivery-charge"
+    );
+
+    const rates = {{ rates|tojson }};
+
+    function updateDelivery() {
+
+        const selected = document.querySelector(
+            'input[name="delivery_method"]:checked'
+        );
+
+        const method = selected ? selected.value : "";
+
+        pickupSection.hidden = method !== "pickup";
+        homeSection.hidden = method !== "home";
+
+        let charge = null;
+
+        if (method === "pickup") {
+
+            charge = rates.pickup;
+
+        } else if (method === "home") {
+
+            if (region.value === "inside") {
+                charge = rates.inside;
+            }
+
+            if (region.value === "outside") {
+                charge = rates.outside;
+            }
+
+        }
+
+        chargeText.textContent = charge === null
+            ? "--"
+            : "৳" + Number(charge).toFixed(2);
+
+    }
+
+    methods.forEach(function (method) {
+        method.addEventListener("change", updateDelivery);
+    });
+
+    region.addEventListener("change", updateDelivery);
+
+    updateDelivery();
+
+});
+</script>
+
+{% endblock %}

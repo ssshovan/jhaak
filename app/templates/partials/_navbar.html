@@ -43,6 +43,16 @@
           </li>
         {% endif %}
 
+
+        {# SCRUM-19: Buyer delivery options #}
+        {% if current_user.is_authenticated and current_user.role == 'buyer' %}
+          <li class="nav-item">
+            <a class="nav-link {{ 'active' if request.blueprint == 'delivery' }}"
+               href="{{ url_for('delivery.index') }}">
+              <i class="bi bi-truck me-1"></i>Delivery Options
+            </a>
+          </li>
+        {% endif %}
       </ul>
 
       <ul class="navbar-nav align-items-lg-center gap-2">
