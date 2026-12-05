@@ -36,12 +36,14 @@ def create_app(config_class=Config):
     from app.routes.seller_products import seller_products_bp
     from app.routes.pickup_points import pickup_points_bp
     from app.routes.delivery import delivery_bp
+    from app.routes.transactions import transactions_bp
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(seller_products_bp)
     app.register_blueprint(catalog_bp)
     app.register_blueprint(pickup_points_bp)
     app.register_blueprint(delivery_bp)
+    app.register_blueprint(transactions_bp)
     # template filters ({{ price|taka }})
     from app.utils.filters import register_filters
 
