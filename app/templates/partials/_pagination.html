@@ -1,4 +1,4 @@
-{# Page links that keep every active filter:  pagination(results, filters.to_args()) #}
+{# Page links that keep every active filter:  pagination(results, args) #}
 {% macro pagination(results, args) %}
   {% if results.pages > 1 %}
     <nav aria-label="Result pages" class="mt-4">

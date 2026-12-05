@@ -73,7 +73,7 @@ app/
 | add a category | a new migration with `op.bulk_insert(...)` (see the first products migration) |
 | change the image limit or allowed types | `MAX_IMAGES_PER_PRODUCT`, `ALLOWED_EXTENSIONS` in `app/services/image_service.py` |
 | change tag rules | `normalize_tags()`, `MAX_TAGS` in `app/services/product_service.py` |
-| add a catalog filter | `CatalogFilters` (`from_args`, `to_args`, `chips`) and `build_query()` in `app/services/catalog_service.py` + the sidebar in `templates/catalog/index.html` |
+| add a catalog filter | in `app/services/catalog_service.py`: add the key in `read_filters()`, `filters_to_args()`, `remove_filter()`, `filter_chips()`, then the `WHERE` in `build_query()`; add the input to the sidebar in `templates/catalog/index.html` |
 | add a sort option | the `SORTS` dict in `app/services/catalog_service.py` |
 | change products per page | `PER_PAGE` in `app/services/catalog_service.py` |
 | change the product card | `templates/partials/_product_card.html` (used by catalog, home and related products) |

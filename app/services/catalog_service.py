@@ -2,15 +2,15 @@
 Catalog search for buyers: keyword + category + price range + in stock,
 sorting and pagination. Results always come from the products table.
 
-All filters live in the URL (?q=phone&category=phones&max_price=20000),
+The filters are kept in a normal dictionary, for example:
+    {"q": "phone", "category": ["phones"], "min_price": None,
+     "max_price": Decimal("20000"), "in_stock": False, "sort": "newest"}
+They also live in the URL (?q=phone&category=phones&max_price=20000),
 so a search can be bookmarked or shared.
 """
-from copy import deepcopy
-from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 
 from sqlalchemy import or_
-from sqlalchemy.orm import contains_eager, joinedload, selectinload
 
 from app.models.product import Category, Product
 
@@ -25,7 +25,10 @@ SORTS = {
 }
 
 
-def _parse_price(raw, label, errors):
+# ---------- 1. read the filters from the URL ----------
+
+def parse_price(raw, label, errors):
+    """'20,000' -> Decimal('20000'). Bad input is ignored and a message is added to errors."""
     if raw in (None, ""):
         return None
     try:
@@ -39,139 +42,124 @@ def _parse_price(raw, label, errors):
     return value
 
 
-def _money(value):
-    return f"৳{value:,.0f}"
+def read_filters(args):
+    """Turn request.args into a filters dictionary. Returns (filters, errors)."""
+    errors = []
+    filters = {
+        "q": " ".join(args.get("q", "").split())[:100],
+        "category": [slug for slug in args.getlist("category") if slug],
+        "min_price": parse_price(args.get("min_price"), "Min price", errors),
+        "max_price": parse_price(args.get("max_price"), "Max price", errors),
+        "in_stock": args.get("in_stock") == "1",
+        "sort": args.get("sort") if args.get("sort") in SORTS else "newest",
+    }
+    low, high = filters["min_price"], filters["max_price"]
+    if low is not None and high is not None and low > high:
+        filters["min_price"], filters["max_price"] = high, low
+        errors.append("Min price was higher than max price, so they were swapped.")
+    return filters, errors
 
 
-def _plain(value):
+def has_filters(filters):
+    return bool(filters["q"] or filters["category"] or filters["min_price"] is not None
+                or filters["max_price"] is not None or filters["in_stock"])
+
+
+# ---------- 2. write the filters back into a URL ----------
+
+def price_text(value):
     """Decimal -> short text for the URL: 1000 -> "1000", 1000.50 -> "1000.5"."""
     return format(value.normalize(), "f")
 
 
-@dataclass
-class CatalogFilters:
-    q: str = ""
-    categories: list = field(default_factory=list)   # category slugs, e.g. ["phones", "wearables"]
-    min_price: Decimal | None = None
-    max_price: Decimal | None = None
-    in_stock: bool = False
-    sort: str = "newest"
-    page: int = 1
-    errors: list = field(default_factory=list)       # friendly messages for bad input
-
-    @classmethod
-    def from_args(cls, args):
-        """Read the filters from request.args (the URL query string)."""
-        f = cls()
-        f.q = " ".join(args.get("q", "").split())[:100]
-        f.categories = [slug for slug in args.getlist("category") if slug]
-        f.min_price = _parse_price(args.get("min_price"), "Min price", f.errors)
-        f.max_price = _parse_price(args.get("max_price"), "Max price", f.errors)
-        if f.min_price is not None and f.max_price is not None and f.min_price > f.max_price:
-            f.min_price, f.max_price = f.max_price, f.min_price
-            f.errors.append("Min price was higher than max price, so they were swapped.")
-        f.in_stock = args.get("in_stock") == "1"
-        f.sort = args.get("sort") if args.get("sort") in SORTS else "newest"
-        f.page = max(args.get("page", 1, type=int) or 1, 1)
-        return f
-
-    def to_args(self):
-        """The opposite of from_args: a dict for url_for(), without empty values."""
-        args = {}
-        if self.q:
-            args["q"] = self.q
-        if self.categories:
-            args["category"] = self.categories
-        if self.min_price is not None:
-            args["min_price"] = _plain(self.min_price)
-        if self.max_price is not None:
-            args["max_price"] = _plain(self.max_price)
-        if self.in_stock:
-            args["in_stock"] = "1"
-        if self.sort != "newest":
-            args["sort"] = self.sort
-        return args
-
-    def without(self, name, value=None):
-        """A copy with one filter removed (page reset to 1)."""
-        f = deepcopy(self)
-        f.page, f.errors = 1, []
-        if name == "category":
-            f.categories = [c for c in f.categories if c != value]
-        elif name == "in_stock":
-            f.in_stock = False
-        else:
-            setattr(f, name, "" if name == "q" else None)
-        return f
-
-    @property
-    def has_filters(self):
-        return bool(self.q or self.categories or self.min_price is not None
-                    or self.max_price is not None or self.in_stock)
-
-    def chips(self, category_names):
-        """Removable chips for the active filters: [(label, filters_without_it), ...]."""
-        chips = []
-        if self.q:
-            chips.append((f"“{self.q}”", self.without("q")))
-        for slug in self.categories:
-            chips.append((f"Category: {category_names.get(slug, slug)}", self.without("category", slug)))
-        if self.min_price is not None:
-            chips.append((f"Min price: {_money(self.min_price)}", self.without("min_price")))
-        if self.max_price is not None:
-            chips.append((f"Max price: {_money(self.max_price)}", self.without("max_price")))
-        if self.in_stock:
-            chips.append(("In stock only", self.without("in_stock")))
-        return chips
+def filters_to_args(filters):
+    """The filters as a dict for url_for(), leaving out the empty ones."""
+    args = {}
+    if filters["q"]:
+        args["q"] = filters["q"]
+    if filters["category"]:
+        args["category"] = filters["category"]
+    if filters["min_price"] is not None:
+        args["min_price"] = price_text(filters["min_price"])
+    if filters["max_price"] is not None:
+        args["max_price"] = price_text(filters["max_price"])
+    if filters["in_stock"]:
+        args["in_stock"] = "1"
+    if filters["sort"] != "newest":
+        args["sort"] = filters["sort"]
+    return args
 
 
-def _like(word):
-    """%word% for SQL LIKE, with % and _ typed by the user treated as normal characters."""
-    escaped = word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-    return f"%{escaped}%"
+def remove_filter(filters, name, value=None):
+    """A new filters dictionary with one filter taken out (the original is not changed)."""
+    smaller = dict(filters)
+    if name == "category":
+        smaller["category"] = [slug for slug in filters["category"] if slug != value]
+    elif name == "q":
+        smaller["q"] = ""
+    elif name == "in_stock":
+        smaller["in_stock"] = False
+    else:                                   # min_price or max_price
+        smaller[name] = None
+    return smaller
 
 
-def build_query(f):
+def filter_chips(filters, category_names):
+    """One removable chip per active filter: [(label, filters_without_it), ...]."""
+    chips = []
+    if filters["q"]:
+        chips.append((f"“{filters['q']}”", remove_filter(filters, "q")))
+    for slug in filters["category"]:
+        chips.append((f"Category: {category_names.get(slug, slug)}", remove_filter(filters, "category", slug)))
+    if filters["min_price"] is not None:
+        chips.append((f"Min price: ৳{filters['min_price']:,.0f}", remove_filter(filters, "min_price")))
+    if filters["max_price"] is not None:
+        chips.append((f"Max price: ৳{filters['max_price']:,.0f}", remove_filter(filters, "max_price")))
+    if filters["in_stock"]:
+        chips.append(("In stock only", remove_filter(filters, "in_stock")))
+    return chips
+
+
+# ---------- 3. search the database ----------
+
+def build_query(filters):
     """Only live (active) products. Every keyword must match name, description, tags or category."""
-    query = (Product.query
-             .join(Product.category)
-             .filter(Product.status == "active"))
+    query = Product.query.join(Product.category).filter(Product.status == "active")
 
-    for word in f.q.split()[:6]:
-        pattern = _like(word)
+    for word in filters["q"].split()[:6]:
+        pattern = f"%{word}%"
         query = query.filter(or_(
-            Product.name.ilike(pattern, escape="\\"),
-            Product.description.ilike(pattern, escape="\\"),
-            Product.tags.ilike(pattern, escape="\\"),
-            Category.name.ilike(pattern, escape="\\"),
+            Product.name.ilike(pattern),
+            Product.description.ilike(pattern),
+            Product.tags.ilike(pattern),
+            Category.name.ilike(pattern),
         ))
-    if f.categories:
-        query = query.filter(Category.slug.in_(f.categories))
-    if f.min_price is not None:
-        query = query.filter(Product.price >= f.min_price)
-    if f.max_price is not None:
-        query = query.filter(Product.price <= f.max_price)
-    if f.in_stock:
+    if filters["category"]:
+        query = query.filter(Category.slug.in_(filters["category"]))
+    if filters["min_price"] is not None:
+        query = query.filter(Product.price >= filters["min_price"])
+    if filters["max_price"] is not None:
+        query = query.filter(Product.price <= filters["max_price"])
+    if filters["in_stock"]:
         query = query.filter(Product.stock > 0)
     return query
 
 
-def search(f):
-    """One page of results (Flask-SQLAlchemy Pagination object)."""
-    query = (build_query(f)
-             .options(contains_eager(Product.category), joinedload(Product.seller), selectinload(Product.images))
-             .order_by(SORTS[f.sort][1], Product.id.desc()))
-    return query.paginate(page=f.page, per_page=PER_PAGE, error_out=False)
+def search(filters, page=1):
+    """One page of results (a Flask-SQLAlchemy Pagination object)."""
+    order_by = SORTS[filters["sort"]][1]
+    query = build_query(filters).order_by(order_by, Product.id.desc())
+    return query.paginate(page=page, per_page=PER_PAGE, error_out=False)
 
 
-def relax_suggestions(f, category_names):
+def relax_suggestions(filters, category_names):
     """
     When nothing matches, suggest removing one filter and say how many products
     that would show (like the "loosen one filter" row in the Figma design).
     """
     suggestions = []
-    for label, loosened in f.chips(category_names):
-        count = build_query(loosened).count()
+    for label, smaller in filter_chips(filters, category_names):
+        count = build_query(smaller).count()
         if count:
-            suggestions.append((f"Remove {label}", loosened, count))
+            suggestions.append((f"Remove {label}", smaller, count))
     return suggestions
