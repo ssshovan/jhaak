@@ -4,3 +4,4 @@ from app.models.user import User  # noqa: F401
 from app.models.pickup_point import PickupPoint
 from app.models.delivery import DeliverySelection  # noqa: F401
 from app.models.transaction import Transaction, TransactionType, EscrowStatus
+from app.models.deal import Deal, DealParticipant, DealTier  # noqa: F401
