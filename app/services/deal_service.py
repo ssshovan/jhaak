@@ -1,0 +1,115 @@
+"""
+Group deal rules (Module 2 – Shovan).
+
+A deal has a minimum group size, a deadline and up to MAX_TIERS price tiers:
+  tier 1 = starting price, from the first buyer (what a buyer pays when joining)
+  tier 2 / tier 3 = optional, unlocked when more buyers join; each must be cheaper.
+"""
+from datetime import timedelta
+
+from app.extensions import db
+from app.models.deal import Deal, DealTier
+from app.models.product import Product
+from app.utils.timezone import bd_to_utc, utc_now
+
+MAX_TIERS = 3
+MIN_GROUP_SIZE = 2
+MIN_DEADLINE_HOURS = 1        # deadline must be at least 1 hour away
+MAX_DEADLINE_DAYS = 30        # ... and at most 30 days away
+
+
+def open_deal_for(product):
+    """The product's current open (not yet ended) deal, or None."""
+    return (product.deals
+            .filter(Deal.status == "open", Deal.deadline > utc_now())
+            .first())
+
+
+def eligible_products(seller):
+    """Products this seller can start a deal for: live, at least 2 in stock, no open deal."""
+    products = (seller.products
+                .filter(Product.status == "active", Product.stock >= MIN_GROUP_SIZE)
+                .order_by(Product.name)
+                .all())
+    return [p for p in products if open_deal_for(p) is None]
+
+
+def read_tiers(form):
+    """[(min_buyers, price), ...] from the form; tier 1 always starts at 1 buyer."""
+    tiers = [(1, form.tier1_price.data)]
+    for n in range(2, MAX_TIERS + 1):
+        buyers = getattr(form, f"tier{n}_buyers").data
+        price = getattr(form, f"tier{n}_price").data
+        if buyers is not None or price is not None:
+            tiers.append((buyers, price))
+    return tiers
+
+
+def check_deal(product, form):
+    """
+    All business rules for a new deal.
+    Returns {field_name: error message}; an empty dict means the deal is valid.
+    """
+    errors = {}
+
+    # --- product ---
+    if product.status != "active":
+        errors["product_id"] = "Publish this product before starting a deal."
+    elif open_deal_for(product):
+        errors["product_id"] = "This product already has an open deal."
+
+    # --- minimum group size: between 2 and the stock (each buyer gets 1 unit) ---
+    size = form.min_group_size.data
+    if size is not None and size > product.stock:
+        errors["min_group_size"] = f"You only have {product.stock} in stock, so at most {product.stock} buyers can join."
+
+    # --- deadline: between 1 hour and 30 days from now ---
+    if form.deadline.data:
+        deadline_utc = bd_to_utc(form.deadline.data)
+        if deadline_utc < utc_now() + timedelta(hours=MIN_DEADLINE_HOURS):
+            errors["deadline"] = f"The deadline must be at least {MIN_DEADLINE_HOURS} hour from now."
+        elif deadline_utc > utc_now() + timedelta(days=MAX_DEADLINE_DAYS):
+            errors["deadline"] = f"The deadline can be at most {MAX_DEADLINE_DAYS} days from now."
+
+    # --- tier 1: the group price can't be higher than the normal price ---
+    if form.tier1_price.data is not None and form.tier1_price.data > product.price:
+        errors["tier1_price"] = f"The starting group price can't be higher than the normal price (৳{product.price:,.0f})."
+
+    # --- tiers 2..3: both boxes filled, more buyers and a lower price than the tier before ---
+    previous_buyers, previous_price = 1, form.tier1_price.data
+    for n in range(2, MAX_TIERS + 1):
+        buyers = getattr(form, f"tier{n}_buyers").data
+        price = getattr(form, f"tier{n}_price").data
+        if buyers is None and price is None:
+            # an empty tier is fine, but there can't be a gap (tier 3 without tier 2)
+            later = [getattr(form, f"tier{m}_buyers").data or getattr(form, f"tier{m}_price").data
+                     for m in range(n + 1, MAX_TIERS + 1)]
+            if any(v is not None for v in later):
+                errors[f"tier{n}_buyers"] = f"Fill in tier {n} before tier {n + 1}."
+            break
+        if buyers is None or price is None:
+            errors[f"tier{n}_buyers" if buyers is None else f"tier{n}_price"] = \
+                f"Tier {n} needs both the number of buyers and the price."
+            break
+        if buyers <= previous_buyers:
+            errors[f"tier{n}_buyers"] = f"Tier {n} must need more buyers than tier {n - 1} ({previous_buyers})."
+        elif buyers > product.stock:
+            errors[f"tier{n}_buyers"] = f"Tier {n} can't need more buyers than your stock ({product.stock})."
+        if previous_price is not None and price >= previous_price:
+            errors[f"tier{n}_price"] = f"Tier {n} must be cheaper than tier {n - 1}."
+        previous_buyers, previous_price = buyers, price
+
+    return errors
+
+
+def create_deal(product, form):
+    deal = Deal(
+        product_id=product.id,
+        min_group_size=form.min_group_size.data,
+        deadline=bd_to_utc(form.deadline.data),
+        status="open",
+    )
+    deal.tiers = [DealTier(min_buyers=b, price=p) for b, p in read_tiers(form)]
+    db.session.add(deal)
+    db.session.commit()
+    return deal
