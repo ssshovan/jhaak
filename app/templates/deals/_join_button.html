@@ -1,0 +1,26 @@
+{#
+  The "Join deal" button and its states. Needs: deal, product, is_owner, joined.
+  SCRUM-27..29 (Areeb): when SSLCommerz checkout is ready, replace the disabled button in
+  the last branch with a POST form to the payment route, e.g.
+    <form method="post" action="{{ url_for('payments.start_deal_checkout', deal_id=deal.id) }}"> ... </form>
+#}
+{% if not deal.is_joinable %}
+  <button class="btn btn-outline-secondary btn-lg w-100" disabled><i class="bi bi-clock-history me-1"></i> This deal has ended</button>
+{% elif is_owner %}
+  <button class="btn btn-outline-secondary btn-lg w-100" disabled><i class="bi bi-shop me-1"></i> This is your deal</button>
+  <a class="btn btn-link w-100 mt-1" href="{{ url_for('seller_deals.index') }}">Manage your deals</a>
+{% elif not current_user.is_authenticated %}
+  <a class="btn btn-primary btn-lg w-100" href="{{ url_for('auth.login', next=request.path) }}">
+    <i class="bi bi-box-arrow-in-right me-1"></i> Log in to join this deal</a>
+{% elif current_user.role != "buyer" %}
+  <button class="btn btn-outline-secondary btn-lg w-100" disabled>Only buyer accounts can join deals</button>
+{% elif joined %}
+  <button class="btn btn-outline-secondary btn-lg w-100" disabled>
+    <i class="bi bi-check-circle me-1 text-success"></i> You joined this deal</button>
+{% elif not product.in_stock %}
+  <button class="btn btn-outline-secondary btn-lg w-100" disabled>Out of stock</button>
+{% else %}
+  <button class="btn btn-primary btn-lg w-100" disabled title="SSLCommerz payment is being connected (SCRUM-27)">
+    <i class="bi bi-people me-1"></i> Join for {{ deal.starting_price|taka }}</button>
+  <div class="jh-caption text-center mt-2">Secure payment with SSLCommerz is being connected. Your money is held in escrow until the deal closes.</div>
+{% endif %}
