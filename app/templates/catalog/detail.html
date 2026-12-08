@@ -58,11 +58,40 @@
       </div>
     </div></div>
 
-    <div class="jh-alert jh-alert-info mb-4">
-      <i class="bi bi-people"></i>
-      <div><strong>Buy together, pay less.</strong> When the seller opens a group deal for this product,
-        it will appear here with its price tiers.</div>
-    </div>
+    {% set deal = product.open_deal %}
+    {% if deal %}
+      {# open group deal on this product (Module 2) #}
+      <div class="jh-card jh-deal-box mb-4"><div class="jh-card-body">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="jh-deal-badge position-static"><i class="bi bi-people me-1"></i>Group deal</span>
+          <span class="jh-time-left jh-small"><i class="bi bi-stopwatch me-1"></i><span data-countdown="{{ deal.deadline|iso_utc }}">{{ deal.deadline|time_left }}</span></span>
+        </div>
+        <div class="d-flex align-items-end gap-2">
+          <span class="jh-h2 mb-0">{{ deal.current_price|taka }}</span>
+          <span class="jh-caption mb-1">group price now
+            {% if deal.next_tier %}· {{ deal.buyers_to_next_tier }} more → {{ deal.next_tier.price|taka }}{% endif %}</span>
+        </div>
+        <div class="progress jh-progress my-2" role="progressbar" aria-label="Buyers joined"
+             aria-valuenow="{{ deal.progress_percent }}" aria-valuemin="0" aria-valuemax="100">
+          <div class="progress-bar" style="width: {{ deal.progress_percent }}%"></div>
+        </div>
+        <div class="jh-small mb-3">{{ deal.joined_count }} of {{ deal.min_group_size }} buyers joined</div>
+        <a class="btn btn-primary w-100" href="{{ url_for('deals.detail', deal_id=deal.id) }}">
+          <i class="bi bi-people me-1"></i> View group deal</a>
+      </div></div>
+    {% elif is_owner and not product.is_draft and product.stock >= 2 %}
+      <div class="jh-alert jh-alert-info mb-4">
+        <i class="bi bi-people"></i>
+        <div><strong>No group deal yet.</strong>
+          <a href="{{ url_for('seller_deals.new', product_id=product.id) }}">Start a group deal</a> so buyers can get a lower price together.</div>
+      </div>
+    {% else %}
+      <div class="jh-alert jh-alert-info mb-4">
+        <i class="bi bi-people"></i>
+        <div><strong>Buy together, pay less.</strong> When the seller opens a group deal for this product,
+          it will appear here with its price tiers.</div>
+      </div>
+    {% endif %}
 
     {% if is_owner %}
       <a class="btn btn-outline-secondary mb-4" href="{{ url_for('seller_products.edit', product_id=product.id) }}">
@@ -102,6 +131,7 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="{{ url_for('static', filename='js/countdown.js') }}"></script>
 <script>
   // click a thumbnail to show it as the big image
   document.querySelectorAll(".jh-gallery-thumb").forEach((thumb) => {

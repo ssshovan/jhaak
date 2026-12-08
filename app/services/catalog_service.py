@@ -12,7 +12,9 @@ from decimal import Decimal, InvalidOperation
 
 from sqlalchemy import or_
 
+from app.models.deal import Deal
 from app.models.product import Category, Product
+from app.utils.timezone import utc_now
 
 PER_PAGE = 12
 
@@ -51,6 +53,7 @@ def read_filters(args):
         "min_price": parse_price(args.get("min_price"), "Min price", errors),
         "max_price": parse_price(args.get("max_price"), "Max price", errors),
         "in_stock": args.get("in_stock") == "1",
+        "deals_only": args.get("deals_only") == "1",
         "sort": args.get("sort") if args.get("sort") in SORTS else "newest",
     }
     low, high = filters["min_price"], filters["max_price"]
@@ -62,7 +65,7 @@ def read_filters(args):
 
 def has_filters(filters):
     return bool(filters["q"] or filters["category"] or filters["min_price"] is not None
-                or filters["max_price"] is not None or filters["in_stock"])
+                or filters["max_price"] is not None or filters["in_stock"] or filters["deals_only"])
 
 
 # ---------- 2. write the filters back into a URL ----------
@@ -85,6 +88,8 @@ def filters_to_args(filters):
         args["max_price"] = price_text(filters["max_price"])
     if filters["in_stock"]:
         args["in_stock"] = "1"
+    if filters["deals_only"]:
+        args["deals_only"] = "1"
     if filters["sort"] != "newest":
         args["sort"] = filters["sort"]
     return args
@@ -97,8 +102,8 @@ def remove_filter(filters, name, value=None):
         smaller["category"] = [slug for slug in filters["category"] if slug != value]
     elif name == "q":
         smaller["q"] = ""
-    elif name == "in_stock":
-        smaller["in_stock"] = False
+    elif name in ("in_stock", "deals_only"):
+        smaller[name] = False
     else:                                   # min_price or max_price
         smaller[name] = None
     return smaller
@@ -117,6 +122,8 @@ def filter_chips(filters, category_names):
         chips.append((f"Max price: ৳{filters['max_price']:,.0f}", remove_filter(filters, "max_price")))
     if filters["in_stock"]:
         chips.append(("In stock only", remove_filter(filters, "in_stock")))
+    if filters["deals_only"]:
+        chips.append(("Group deals only", remove_filter(filters, "deals_only")))
     return chips
 
 
@@ -142,6 +149,9 @@ def build_query(filters):
         query = query.filter(Product.price <= filters["max_price"])
     if filters["in_stock"]:
         query = query.filter(Product.stock > 0)
+    if filters["deals_only"]:
+        # products that have at least one open group deal that hasn't ended
+        query = query.filter(Product.deals.any((Deal.status == "open") & (Deal.deadline > utc_now())))
     return query
 
 
