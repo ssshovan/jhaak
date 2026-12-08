@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "partials/_page_header.html" import page_header %}
+{% block title %}Group deals{% endblock %}
+
+{% block content %}
+{{ page_header("Group deals", [("Home", url_for('main.index')), ("Group deals", None)]) }}
+
+<form method="get" class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div class="jh-small"><strong class="text-dark">{{ deals|length }} open deal{{ "" if deals|length == 1 else "s" }}</strong>
+    <span class="text-muted">· join before the timer runs out</span></div>
+  <div class="d-flex align-items-center gap-2">
+    <label for="sort" class="jh-small text-muted">Sort</label>
+    <select id="sort" name="sort" class="form-select form-select-sm jh-sort" onchange="this.form.submit()">
+      {% for key, (label, _) in sorts.items() %}
+        <option value="{{ key }}" {{ "selected" if sort == key }}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+</form>
+
+{% if deals %}
+  <div class="row g-3 g-md-4">
+    {% for deal in deals %}
+      {% set p = deal.product %}
+      <div class="col-sm-6 col-lg-4 col-xl-3">{% include "partials/_product_card.html" %}</div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="jh-card"><div class="jh-empty">
+    <span class="jh-empty-icon"><i class="bi bi-people"></i></span>
+    <h2 class="jh-h3">No open group deals right now</h2>
+    <p class="text-muted">Sellers start new deals often. Meanwhile, browse the catalog.</p>
+    <a class="btn btn-primary" href="{{ url_for('catalog.index') }}">Browse catalog</a>
+  </div></div>
+{% endif %}
+{% endblock %}
