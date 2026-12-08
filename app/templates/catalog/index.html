@@ -74,6 +74,10 @@
             <input class="form-check-input" type="checkbox" name="in_stock" value="1" id="in-stock" {{ "checked" if filters.in_stock }}>
             <label class="form-check-label" for="in-stock">In stock only</label>
           </div>
+          <div class="form-check mt-2">
+            <input class="form-check-input" type="checkbox" name="deals_only" value="1" id="deals-only" {{ "checked" if filters.deals_only }}>
+            <label class="form-check-label" for="deals-only">Group deals only</label>
+          </div>
 
           <button class="btn btn-outline-secondary w-100 mt-3" type="submit">Apply filters</button>
         </div></div>

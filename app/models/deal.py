@@ -62,8 +62,9 @@ class Deal(db.Model):
 
     @property
     def next_tier(self):
-        """The next tier still locked, or None when the best tier is reached."""
-        for tier in self.tiers:
+        """The next tier still locked, or None when the best tier is reached.
+        Tier 1 (the starting price) is always unlocked, so it is never the 'next' tier."""
+        for tier in self.tiers[1:]:
             if tier.min_buyers > self.joined_count:
                 return tier
         return None

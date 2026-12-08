@@ -20,9 +20,35 @@ MAX_DEADLINE_DAYS = 30        # ... and at most 30 days away
 
 def open_deal_for(product):
     """The product's current open (not yet ended) deal, or None."""
-    return (product.deals
-            .filter(Deal.status == "open", Deal.deadline > utc_now())
-            .first())
+    return product.open_deal
+
+
+# ---------- buyer side: browsing deals ----------
+
+# key in the URL -> (label in the Sort dropdown, function used to sort the list)
+DEAL_SORTS = {
+    "ending_soon": ("Ending soon", lambda d: d.deadline),
+    "almost_there": ("Almost there", lambda d: (d.buyers_to_minimum, d.deadline)),
+    "biggest_saving": ("Biggest saving", lambda d: -(d.product.price - d.current_price)),
+    "newest": ("Newest", lambda d: -d.created_at.timestamp()),
+}
+
+
+def open_deals(sort="ending_soon", limit=None):
+    """All deals buyers can join now (live product, open, before the deadline), sorted."""
+    deals = (Deal.query.join(Deal.product)
+             .filter(Deal.status == "open", Deal.deadline > utc_now(), Product.status == "active")
+             .all())
+    key = DEAL_SORTS.get(sort, DEAL_SORTS["ending_soon"])[1]
+    deals.sort(key=key)
+    return deals[:limit] if limit else deals
+
+
+def has_joined(deal, user):
+    """True if this user already joined the deal."""
+    if not user.is_authenticated:
+        return False
+    return any(p.buyer_id == user.id for p in deal.participants)
 
 
 def eligible_products(seller):

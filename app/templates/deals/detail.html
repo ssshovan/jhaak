@@ -1,0 +1,140 @@
+{#
+  Group deal page (SCRUM-26): progress bar of buyers joined, live countdown,
+  current tier price and the tier ladder. Styled with the Figma deal card tokens.
+#}
+{% extends "base.html" %}
+{% block title %}Group deal · {{ product.name }}{% endblock %}
+
+{% block content %}
+<div class="jh-breadcrumb mb-3">
+  <a href="{{ url_for('main.index') }}">Home</a> /
+  <a href="{{ url_for('deals.index') }}">Group deals</a> /
+  <span>{{ product.name }}</span>
+</div>
+
+<div class="row g-4">
+  {# ---------- images ---------- #}
+  <div class="col-lg-6">
+    <div class="jh-card p-3">
+      <div class="jh-gallery-main position-relative">
+        <span class="jh-deal-badge"><i class="bi bi-people me-1"></i>Group deal</span>
+        {% if product.images %}
+          <img id="gallery-main" src="{{ product.images[0].url }}" alt="{{ product.name }}">
+        {% else %}
+          <i class="bi bi-image"></i>
+        {% endif %}
+      </div>
+      {% if product.images|length > 1 %}
+        <div class="d-flex flex-wrap gap-2 mt-3">
+          {% for image in product.images %}
+            <button type="button" class="jh-gallery-thumb {{ 'active' if loop.first }}" data-src="{{ image.url }}"
+                    aria-label="Show image {{ loop.index }}"><img src="{{ image.url }}" alt=""></button>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+
+    {# ---------- how it works ---------- #}
+    <div class="jh-card mt-4"><div class="jh-card-body">
+      <h2 class="jh-h3 mb-3">How this group deal works</h2>
+      <ol class="jh-steps">
+        <li><strong>Join and pay {{ deal.starting_price|taka }}.</strong> Your money is held safely in escrow.</li>
+        <li><strong>Invite friends.</strong> Every new buyer moves the group closer to a cheaper tier.</li>
+        <li><strong>At the deadline</strong>, if {{ deal.min_group_size }} buyers joined, everyone pays the best tier
+          reached and gets the difference back. If not, everyone gets a full refund.</li>
+      </ol>
+    </div></div>
+  </div>
+
+  {# ---------- deal box ---------- #}
+  <div class="col-lg-6">
+    <div class="jh-overline mb-2">{{ product.category.name }}</div>
+    <h1 class="jh-h1 mb-2">{{ product.name }}</h1>
+    <div class="jh-caption mb-3"><i class="bi bi-shop me-1"></i>Sold by {{ product.seller.name }}
+      · <a href="{{ url_for('catalog.detail', product_id=product.id) }}">Product details</a></div>
+
+    <div class="jh-card jh-deal-box"><div class="jh-card-body">
+      {# price #}
+      <div class="d-flex flex-wrap align-items-end gap-2 mb-1">
+        <span class="jh-detail-price">{{ deal.current_price|taka }}</span>
+        {% if product.price > deal.current_price %}
+          <span class="jh-old-price mb-1">{{ product.price|taka }}</span>
+          <span class="jh-badge jh-badge-success mb-2">
+            save {{ (product.price - deal.current_price)|taka }}
+            ({{ ((product.price - deal.current_price) * 100 / product.price)|round|int }}%)</span>
+        {% endif %}
+      </div>
+      <div class="jh-caption mb-3">Current group price · Tier {{ deal.tiers.index(deal.current_tier) + 1 }} of {{ deal.tiers|length }}</div>
+
+      {# progress #}
+      <div class="d-flex justify-content-between jh-small mb-1">
+        <span><strong class="text-dark">{{ deal.joined_count }}</strong> of {{ deal.min_group_size }} buyers joined</span>
+        <span class="fw-semibold text-primary">{{ deal.progress_percent }}%</span>
+      </div>
+      <div class="progress jh-progress jh-progress-lg mb-2" role="progressbar" aria-label="Buyers joined"
+           aria-valuenow="{{ deal.progress_percent }}" aria-valuemin="0" aria-valuemax="100">
+        <div class="progress-bar" style="width: {{ deal.progress_percent }}%"></div>
+      </div>
+      <div class="jh-small mb-4">
+        {% if deal.buyers_to_minimum %}
+          <i class="bi bi-people me-1 text-primary"></i><strong>{{ deal.buyers_to_minimum }} more
+          buyer{{ "" if deal.buyers_to_minimum == 1 else "s" }} needed</strong> for this deal to succeed.
+        {% else %}
+          <i class="bi bi-check-circle me-1 text-success"></i><strong>Minimum group reached!</strong> This deal will go ahead.
+        {% endif %}
+        {% if deal.next_tier %}
+          <br><i class="bi bi-arrow-down-circle me-1 text-primary"></i>{{ deal.buyers_to_next_tier }} more
+          unlock{{ "s" if deal.buyers_to_next_tier == 1 }} <strong>{{ deal.next_tier.price|taka }}</strong> for everyone.
+        {% endif %}
+      </div>
+
+      {# countdown #}
+      <div class="jh-overline mb-2">
+        {% if deal.is_joinable %}Ends {{ deal.deadline|bd_datetime }}{% else %}Ended {{ deal.deadline|bd_datetime }}{% endif %}
+      </div>
+      <div class="jh-countdown mb-4 {{ 'is-ended' if not deal.is_joinable }}" data-countdown="{{ deal.deadline|iso_utc }}">
+        {% for unit, label in [("days", "Days"), ("hours", "Hours"), ("minutes", "Mins"), ("seconds", "Secs")] %}
+          <div><span data-unit="{{ unit }}">--</span><small>{{ label }}</small></div>
+        {% endfor %}
+      </div>
+      <div id="deal-ended" class="jh-alert jh-alert-warning mb-3 {{ '' if not deal.is_joinable else 'd-none' }}">
+        <i class="bi bi-clock-history"></i>
+        <div>This deal has ended. {% if deal.status == "open" %}It is being closed and buyers will be notified.{% endif %}</div>
+      </div>
+
+      {% include "deals/_join_button.html" %}
+    </div></div>
+
+    {# ---------- tier ladder ---------- #}
+    <div class="jh-card mt-4"><div class="jh-card-body">
+      <h2 class="jh-h3 mb-3">Price tiers</h2>
+      <ol class="jh-tier-ladder">
+        {% for tier in deal.tiers %}
+          {% set unlocked = loop.first or deal.joined_count >= tier.min_buyers %}
+          <li class="{{ 'is-current' if tier == deal.current_tier }} {{ 'is-locked' if not unlocked }}">
+            <span>{{ "From the first buyer" if loop.first else "From " ~ tier.min_buyers ~ " buyers" }}</span>
+            <strong>{{ tier.price|taka }}</strong>
+            <em>{% if tier == deal.current_tier %}<i class="bi bi-check-circle-fill"></i> Current price
+                {% elif unlocked %}Unlocked
+                {% else %}<i class="bi bi-lock"></i> {{ tier.min_buyers - deal.joined_count }} more to unlock{% endif %}</em>
+          </li>
+        {% endfor %}
+      </ol>
+    </div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/countdown.js') }}"></script>
+<script>
+  // click a thumbnail to show it as the big image
+  document.querySelectorAll(".jh-gallery-thumb").forEach((thumb) => {
+    thumb.addEventListener("click", () => {
+      document.getElementById("gallery-main").src = thumb.dataset.src;
+      document.querySelectorAll(".jh-gallery-thumb").forEach((t) => t.classList.remove("active"));
+      thumb.classList.add("active");
+    });
+  });
+</script>
+{% endblock %}

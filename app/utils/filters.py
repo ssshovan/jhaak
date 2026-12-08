@@ -38,7 +38,13 @@ def time_left(utc_naive):
     return f"{max(minutes, 1)}m left"
 
 
+def iso_utc(utc_naive):
+    """UTC time as text JavaScript understands: 2026-12-11T15:00:00Z (for the live countdown)."""
+    return utc_naive.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def register_filters(app):
     app.add_template_filter(taka, "taka")
     app.add_template_filter(bd_datetime, "bd_datetime")
     app.add_template_filter(time_left, "time_left")
+    app.add_template_filter(iso_utc, "iso_utc")

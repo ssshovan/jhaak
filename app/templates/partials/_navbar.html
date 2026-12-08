@@ -25,6 +25,12 @@
         <li class="nav-item">
           <a class="nav-link {{ 'active' if request.blueprint == 'catalog' }}" href="{{ url_for('catalog.index') }}">Catalog</a>
         </li>
+        {% if not (current_user.is_authenticated and current_user.is_seller) %}
+          {# buyers and guests browse open deals; sellers manage theirs under "Group deals" below #}
+          <li class="nav-item">
+            <a class="nav-link {{ 'active' if request.blueprint == 'deals' }}" href="{{ url_for('deals.index') }}">Group deals</a>
+          </li>
+        {% endif %}
 
         {% if current_user.is_authenticated and current_user.is_seller %}
           <li class="nav-item">

@@ -1,10 +1,15 @@
 {#
-  Product card - Figma "Product / Deal Card", Type=Product.
-  Group-deal progress (Module 2) and seller rating (Module 3) will be added to this card later.
+  Product card - Figma "Product / Deal Card".
+    Type=Product: price, stock, seller.
+    Type=Deal (product has an open group deal): "Group deal" badge, current group price with the
+      normal price struck through, progress bar "8/10 joined" and time left. Clicking opens the deal.
+  Seller rating (Module 3) will be added later.
     {% include "partials/_product_card.html" %}   (expects a variable named p)
 #}
-<a class="jh-product-card" href="{{ url_for('catalog.detail', product_id=p.id) }}">
+{% set deal = p.open_deal %}
+<a class="jh-product-card" href="{{ url_for('deals.detail', deal_id=deal.id) if deal else url_for('catalog.detail', product_id=p.id) }}">
   <div class="jh-product-media">
+    {% if deal %}<span class="jh-deal-badge"><i class="bi bi-people me-1"></i>Group deal</span>{% endif %}
     {% if p.cover_image %}
       <img src="{{ p.cover_image }}" alt="{{ p.name }}" loading="lazy">
     {% else %}
@@ -14,8 +19,19 @@
   <div class="jh-product-body">
     <div class="jh-overline mb-1">{{ p.category.name }}</div>
     <h3 class="jh-product-name">{{ p.name }}</h3>
-    <div class="jh-product-price">{{ p.price|taka }}</div>
-    {% if p.in_stock %}
+    {% if deal %}
+      <div class="jh-product-price">{{ deal.current_price|taka }}
+        {% if p.price > deal.current_price %}<span class="jh-old-price">{{ p.price|taka }}</span>{% endif %}
+      </div>
+      <div class="progress jh-progress my-2" role="progressbar" aria-label="Buyers joined"
+           aria-valuenow="{{ deal.progress_percent }}" aria-valuemin="0" aria-valuemax="100">
+        <div class="progress-bar" style="width: {{ deal.progress_percent }}%"></div>
+      </div>
+      <div class="d-flex justify-content-between jh-small">
+        <span>{{ deal.joined_count }}/{{ deal.min_group_size }} joined</span>
+        <span class="jh-time-left"><i class="bi bi-stopwatch me-1"></i>{{ deal.deadline|time_left }}</span>
+      </div>
+    {% elif p.in_stock %}
       <div class="jh-stock jh-stock-in">In stock · {{ p.stock }} units</div>
     {% else %}
       <div class="jh-stock jh-stock-out">Out of stock</div>
