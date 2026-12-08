@@ -58,6 +58,16 @@ class Product(db.Model):
         return self.stock > 0
 
     @property
+    def open_deal(self):
+        """The group deal buyers can join right now (open and before its deadline), or None."""
+        from app.models.deal import Deal          # imported here to avoid a circular import
+        from app.utils.timezone import utc_now
+        return (self.deals
+                .filter(Deal.status == "open", Deal.deadline > utc_now())
+                .order_by(Deal.deadline)
+                .first())
+
+    @property
     def is_draft(self):
         return self.status == "draft"
 
