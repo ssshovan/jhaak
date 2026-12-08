@@ -31,6 +31,10 @@
             <a class="nav-link {{ 'active' if request.blueprint == 'seller_products' }}"
                href="{{ url_for('seller_products.index') }}">My products</a>
           </li>
+          <li class="nav-item">
+            <a class="nav-link {{ 'active' if request.blueprint == 'seller_deals' }}"
+               href="{{ url_for('seller_deals.index') }}">Group deals</a>
+          </li>
         {% endif %}
 
         {# SCRUM-17: Admin pickup point management #}

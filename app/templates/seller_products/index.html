@@ -64,6 +64,10 @@
               <td class="text-end text-nowrap">
                 <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('seller_products.edit', product_id=p.id) }}">
                   <i class="bi bi-pencil"></i> Edit</a>
+                {% if not p.is_draft and p.stock >= 2 %}
+                  <a class="btn btn-outline-secondary btn-sm" title="Start a group deal"
+                     href="{{ url_for('seller_deals.new', product_id=p.id) }}"><i class="bi bi-people"></i></a>
+                {% endif %}
                 <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deleteModal"
                         data-name="{{ p.name }}" data-action="{{ url_for('seller_products.delete', product_id=p.id) }}">
                   <i class="bi bi-trash"></i></button>

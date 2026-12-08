@@ -94,6 +94,9 @@ def edit(product_id):
 def delete(product_id):
     product = _get_own_product(product_id)
     name = product.name
+    if product_service.has_deal_buyers(product):
+        flash(f"“{name}” can't be deleted because buyers joined a group deal for it.", "danger")
+        return redirect(url_for("seller_products.index"))
     product_service.delete_product(product)
     flash(f"“{name}” was deleted.", "info")
     return redirect(url_for("seller_products.index"))

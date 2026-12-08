@@ -70,7 +70,15 @@ def update_product(product, form, files, remove_image_ids, status="active"):
     return product
 
 
+def has_deal_buyers(product):
+    """True when buyers have joined (and paid for) a group deal on this product."""
+    return any(deal.participants for deal in product.deals)
+
+
 def delete_product(product):
+    # group deals nobody joined are removed with the product (their tiers go with them)
+    for deal in product.deals:
+        db.session.delete(deal)
     for image in product.images:
         image_service.delete_product_image(image.url)
     db.session.delete(product)

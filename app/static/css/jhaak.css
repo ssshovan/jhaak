@@ -410,5 +410,31 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 { color: var(--jh-ink); }
 .jh-gallery-thumb.active { border-color: var(--jh-primary); }
 .jh-detail-price { font-size: 32px; line-height: 40px; font-weight: 800; color: var(--jh-ink); }
 
-/* ---------- 17. Footer ---------- */
+/* ---------- 17. Group deals (Module 2) ---------- */
+.jh-progress { height: 8px; background: var(--jh-surface-2); border-radius: 999px; }
+.jh-progress .progress-bar { background: var(--jh-primary); border-radius: 999px; }
+
+.jh-tier-row { display: flex; gap: 14px; align-items: flex-start; padding-top: 4px; }
+.jh-tier-row + .jh-tier-row { border-top: 1px dashed var(--jh-border); padding-top: 14px; }
+.jh-tier-badge {
+  flex: 0 0 32px; width: 32px; height: 32px; margin-top: 4px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--jh-primary-soft); color: var(--jh-primary); font-weight: 700; font-size: 14px;
+}
+.jh-tier-label { font-size: 13px; font-weight: 600; color: var(--jh-ink); margin-bottom: 6px; }
+
+.jh-tier-ladder { list-style: none; padding: 0; margin: 0; counter-reset: tier; }
+.jh-tier-ladder li {
+  counter-increment: tier; display: grid; grid-template-columns: 1fr auto; gap: 2px 8px;
+  padding: 10px 12px; border: 1px solid var(--jh-border); border-radius: var(--jh-radius-md); margin-bottom: 8px;
+}
+.jh-tier-ladder li span { font-size: 13px; color: var(--jh-muted); }
+.jh-tier-ladder li span::before { content: "Tier " counter(tier) " · "; font-weight: 600; color: var(--jh-ink); }
+.jh-tier-ladder li strong { color: var(--jh-ink); grid-row: span 2; align-self: center; font-size: 17px; }
+.jh-tier-ladder li em { font-style: normal; font-size: 12px; font-weight: 600; color: var(--jh-success-ink); }
+.jh-tier-ladder li.is-current { border-color: var(--jh-primary); background: var(--jh-primary-soft); }
+
+@media (min-width: 992px) { .jh-sticky { position: sticky; top: 24px; } }
+
+/* ---------- 18. Footer ---------- */
 .jh-footer { background: var(--jh-surface); border-top: 1px solid var(--jh-border); color: var(--jh-muted); font-size: 13px; }
