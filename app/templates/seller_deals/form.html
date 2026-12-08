@@ -1,0 +1,87 @@
+{#
+  Start a group deal (seller). Same card layout as the Figma "Add product" screen;
+  the right column shows a live preview of what buyers will pay at each tier.
+#}
+{% extends "base.html" %}
+{% from "partials/_form_helpers.html" import render_field %}
+{% from "partials/_page_header.html" import page_header %}
+{% block title %}Start a group deal{% endblock %}
+
+{% block content %}
+{{ page_header("Start a group deal",
+               [("Seller Centre", None), ("Group deals", url_for('seller_deals.index')), ("New", None)]) }}
+
+<form method="post" novalidate id="deal-form">
+  {{ form.hidden_tag() }}
+  <div class="row g-4">
+    <div class="col-lg-8">
+
+      <section class="jh-card mb-4"><div class="jh-card-body">
+        <h2 class="jh-h3 mb-3">Product</h2>
+        {{ render_field(form.product_id) }}
+        <div class="form-text mt-n2">Only live products with at least 2 in stock and no open deal are listed.</div>
+      </div></section>
+
+      <section class="jh-card mb-4"><div class="jh-card-body">
+        <h2 class="jh-h3 mb-3">Group size &amp; deadline</h2>
+        <div class="row g-3">
+          <div class="col-md-6">{{ render_field(form.min_group_size, placeholder="10", inputmode="numeric",
+                                                help="The deal succeeds only if this many buyers join before the deadline.") }}</div>
+          <div class="col-md-6">{{ render_field(form.deadline, help="Bangladesh time. Between 1 hour and 30 days from now.") }}</div>
+        </div>
+      </div></section>
+
+      <section class="jh-card mb-4"><div class="jh-card-body">
+        <h2 class="jh-h3 mb-1">Price tiers</h2>
+        <p class="text-muted jh-small mb-3">Up to {{ max_tiers }} tiers. The more buyers join, the lower the price for everyone.
+          Tiers 2 and 3 are optional.</p>
+
+        <div class="jh-tier-row">
+          <span class="jh-tier-badge">1</span>
+          <div class="flex-grow-1">
+            <div class="jh-tier-label">From the first buyer</div>
+            {{ render_field(form.tier1_price, label=false, placeholder="Starting price, e.g. 19500", inputmode="decimal",
+                            help="Buyers pay this when they join. It can't be higher than the product's normal price.") }}
+          </div>
+        </div>
+        {% for n in range(2, max_tiers + 1) %}
+          <div class="jh-tier-row">
+            <span class="jh-tier-badge">{{ n }}</span>
+            <div class="row g-2 flex-grow-1">
+              <div class="col-sm-5">{{ render_field(form["tier%d_buyers"|format(n)], placeholder="Buyers, e.g. " ~ (10 * (n - 1)), inputmode="numeric") }}</div>
+              <div class="col-sm-7">{{ render_field(form["tier%d_price"|format(n)], placeholder="Lower price", inputmode="decimal") }}</div>
+            </div>
+          </div>
+        {% endfor %}
+      </div></section>
+
+      <div class="d-flex flex-wrap justify-content-end align-items-center gap-2">
+        <a class="btn btn-link" href="{{ url_for('seller_deals.index') }}">Cancel</a>
+        {{ form.submit(class="btn btn-primary") }}
+      </div>
+    </div>
+
+    {# ---------- live preview ---------- #}
+    <aside class="col-lg-4">
+      <div class="jh-card jh-sticky"><div class="jh-card-body">
+        <div class="jh-overline mb-2">Buyer preview</div>
+        <div id="preview-empty" class="text-muted jh-small">Choose a product and enter a starting price to see the preview.</div>
+        <div id="preview" class="d-none">
+          <h3 class="jh-h3 mb-1" id="preview-name"></h3>
+          <div class="jh-caption mb-3">Normal price <span id="preview-normal"></span></div>
+          <ol class="jh-tier-ladder" id="preview-tiers"></ol>
+          <div class="jh-alert jh-alert-info mt-3">
+            <i class="bi bi-people"></i>
+            <div class="jh-small" id="preview-rule"></div>
+          </div>
+        </div>
+      </div></div>
+    </aside>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>window.JHAAK_PRODUCTS = {{ product_info|tojson }};</script>
+<script src="{{ url_for('static', filename='js/deal_form.js') }}"></script>
+{% endblock %}

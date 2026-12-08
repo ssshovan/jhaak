@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% from "partials/_page_header.html" import page_header %}
+{% block title %}Group deals{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
+  {{ page_header("Group deals", [("Seller Centre", None), ("Group deals", None)]) }}
+  <a class="btn btn-primary mb-4" href="{{ url_for('seller_deals.new') }}"><i class="bi bi-people me-1"></i> Start group deal</a>
+</div>
+
+<div class="jh-card">
+  {% if deals %}
+    <div class="table-responsive">
+      <table class="table jh-table align-middle mb-0">
+        <thead>
+          <tr><th>Product</th><th>Price tiers</th><th>Buyers joined</th><th>Deadline</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          {% for d in deals %}
+            <tr>
+              <td>
+                <div class="d-flex align-items-center gap-3">
+                  <div class="jh-thumb">
+                    {% if d.product.cover_image %}<img src="{{ d.product.cover_image }}" alt="">{% else %}<i class="bi bi-image"></i>{% endif %}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="fw-semibold text-truncate" style="max-width: 240px">{{ d.product.name }}</div>
+                    <div class="jh-caption">Normal price {{ d.product.price|taka }}</div>
+                  </div>
+                </div>
+              </td>
+              <td class="text-nowrap">
+                {% for t in d.tiers %}
+                  <div class="jh-small {{ 'fw-semibold text-dark' if t == d.current_tier }}">
+                    {{ t.price|taka }} <span class="text-muted">· {{ "1st buyer" if loop.first else "from " ~ t.min_buyers }}</span>
+                  </div>
+                {% endfor %}
+              </td>
+              <td style="min-width: 150px">
+                <div class="jh-small mb-1"><strong class="text-dark">{{ d.joined_count }}</strong> / {{ d.min_group_size }} needed</div>
+                <div class="progress jh-progress" role="progressbar" aria-label="Buyers joined"
+                     aria-valuenow="{{ d.progress_percent }}" aria-valuemin="0" aria-valuemax="100">
+                  <div class="progress-bar" style="width: {{ d.progress_percent }}%"></div>
+                </div>
+              </td>
+              <td class="text-nowrap">
+                <div class="jh-small">{{ d.deadline|bd_datetime }}</div>
+                <div class="jh-caption {{ 'text-warning-emphasis' if not d.is_expired }}">{{ d.deadline|time_left }}</div>
+              </td>
+              <td>
+                {% if d.status == "open" and not d.is_expired %}<span class="jh-badge jh-badge-info">Open</span>
+                {% elif d.status == "open" %}<span class="jh-badge jh-badge-warning">Ended · closing</span>
+                {% elif d.status == "successful" %}<span class="jh-badge jh-badge-success">Successful</span>
+                {% elif d.status == "failed" %}<span class="jh-badge jh-badge-danger">Failed</span>
+                {% else %}<span class="jh-badge jh-badge-warning text-capitalize">{{ d.status }}</span>{% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="jh-empty">
+      <span class="jh-empty-icon"><i class="bi bi-people"></i></span>
+      <h2 class="jh-h3">No group deals yet</h2>
+      <p class="text-muted">Start a deal on one of your products: the more buyers join, the lower the price.</p>
+      <a class="btn btn-primary" href="{{ url_for('seller_deals.new') }}"><i class="bi bi-people me-1"></i> Start group deal</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
