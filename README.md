@@ -78,6 +78,18 @@ app/
 | change products per page | `PER_PAGE` in `app/services/catalog_service.py` |
 | change the product card | `templates/partials/_product_card.html` (used by catalog, home and related products) |
 
+### Group deals (Module 2 – Shovan)
+
+| I want to... | Change this |
+|---|---|
+| change a deal rule (group size, deadline range, tier checks) | `check_deal()` and the constants at the top of `app/services/deal_service.py` |
+| allow more than 3 tiers | `MAX_TIERS` in `deal_service.py` + add `tier4_buyers` / `tier4_price` to `DealForm` in `app/forms/deal_forms.py` |
+| change how the current price / progress is worked out | the properties on `Deal` in `app/models/deal.py` (`current_tier`, `next_tier`, `progress_percent`, ...) |
+| add a sort option on Group deals | the `DEAL_SORTS` dict in `deal_service.py` |
+| change the deal page | `templates/deals/detail.html`; the countdown is `static/js/countdown.js` |
+| connect the Join button to payment | `templates/deals/_join_button.html` (last branch) |
+| change the seller's deal pages | `app/routes/seller_deals.py`, `templates/seller_deals/`, live preview in `static/js/deal_form.js` |
+
 ## Team workflow
 
 - Never work on `main`. Create a branch per Jira task: `feature/SCRUM-12-transaction-ledger`
