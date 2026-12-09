@@ -10,10 +10,51 @@
 
 <div class="jh-card">
   {% if deals %}
-    <div class="table-responsive">
+    {# ---------- phones: one stacked card per deal ---------- #}
+    <div class="d-md-none">
+      {% for d in deals %}
+        <div class="jh-deal-row">
+          <div class="d-flex align-items-center gap-3 mb-2">
+            <div class="jh-thumb">
+              {% if d.product.cover_image %}<img src="{{ d.product.cover_image }}" alt="">{% else %}<i class="bi bi-image"></i>{% endif %}
+            </div>
+            <div class="min-w-0 flex-grow-1">
+              <div class="fw-semibold text-truncate">{{ d.product.name }}</div>
+              <div class="jh-small"><strong class="text-dark">{{ d.current_price|taka }}</strong>
+                <span class="text-muted">now · {{ d.tiers|length }} tier{{ "" if d.tiers|length == 1 else "s" }}</span></div>
+            </div>
+            {% if d.status == "open" and not d.is_expired %}<span class="jh-badge jh-badge-info">Open</span>
+            {% elif d.status == "open" %}<span class="jh-badge jh-badge-warning">Ended</span>
+            {% elif d.status == "successful" %}<span class="jh-badge jh-badge-success">Successful</span>
+            {% elif d.status == "failed" %}<span class="jh-badge jh-badge-danger">Failed</span>
+            {% elif d.status == "cancelled" %}<span class="jh-badge jh-badge-neutral">Cancelled</span>{% endif %}
+          </div>
+          <div class="d-flex justify-content-between jh-small mb-1">
+            <span>{{ d.joined_count }}/{{ d.min_group_size }} joined</span>
+            <span class="{{ 'jh-time-left' if d.status == 'open' and not d.is_expired else 'text-muted' }}">
+              {{ d.deadline|time_left if d.status == "open" else d.deadline|bd_datetime }}</span>
+          </div>
+          <div class="progress jh-progress mb-3" role="progressbar" aria-label="Buyers joined"
+               aria-valuenow="{{ d.progress_percent }}" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-bar" style="width: {{ d.progress_percent }}%"></div>
+          </div>
+          <div class="d-flex gap-2">
+            <a class="btn btn-outline-secondary btn-sm flex-grow-1" href="{{ url_for('deals.detail', deal_id=d.id) }}"><i class="bi bi-eye"></i> View</a>
+            {% if d.status == "open" and d.joined_count == 0 %}
+              <button type="button" class="btn btn-outline-danger btn-sm flex-grow-1" data-bs-toggle="modal" data-bs-target="#cancelModal"
+                      data-name="{{ d.product.name }}" data-action="{{ url_for('seller_deals.cancel', deal_id=d.id) }}">
+                <i class="bi bi-x-lg"></i> Cancel</button>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    {# ---------- tablets and computers: table ---------- #}
+    <div class="table-responsive d-none d-md-block">
       <table class="table jh-table align-middle mb-0">
         <thead>
-          <tr><th>Product</th><th>Price tiers</th><th>Buyers joined</th><th>Deadline</th><th>Status</th></tr>
+          <tr><th>Product</th><th>Price tiers</th><th>Buyers joined</th><th>Deadline</th><th>Status</th><th class="text-end">Actions</th></tr>
         </thead>
         <tbody>
           {% for d in deals %}
@@ -45,14 +86,26 @@
               </td>
               <td class="text-nowrap">
                 <div class="jh-small">{{ d.deadline|bd_datetime }}</div>
-                <div class="jh-caption {{ 'text-warning-emphasis' if not d.is_expired }}">{{ d.deadline|time_left }}</div>
+                {% if d.status == "open" %}
+                  <div class="jh-caption {{ 'text-warning-emphasis' if not d.is_expired }}">{{ d.deadline|time_left }}</div>
+                {% endif %}
               </td>
               <td>
                 {% if d.status == "open" and not d.is_expired %}<span class="jh-badge jh-badge-info">Open</span>
                 {% elif d.status == "open" %}<span class="jh-badge jh-badge-warning">Ended · closing</span>
                 {% elif d.status == "successful" %}<span class="jh-badge jh-badge-success">Successful</span>
                 {% elif d.status == "failed" %}<span class="jh-badge jh-badge-danger">Failed</span>
+                {% elif d.status == "cancelled" %}<span class="jh-badge jh-badge-neutral">Cancelled</span>
                 {% else %}<span class="jh-badge jh-badge-warning text-capitalize">{{ d.status }}</span>{% endif %}
+              </td>
+              <td class="text-end text-nowrap">
+                <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('deals.detail', deal_id=d.id) }}" title="See the buyer page">
+                  <i class="bi bi-eye"></i> View</a>
+                {% if d.status == "open" and d.joined_count == 0 %}
+                  <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#cancelModal"
+                          data-name="{{ d.product.name }}" data-action="{{ url_for('seller_deals.cancel', deal_id=d.id) }}"
+                          title="Cancel this deal"><i class="bi bi-x-lg"></i></button>
+                {% endif %}
               </td>
             </tr>
           {% endfor %}
@@ -68,4 +121,33 @@
     </div>
   {% endif %}
 </div>
+
+{# ---------- cancel confirmation (one modal, filled in by the button that opens it) ---------- #}
+<div class="modal fade" id="cancelModal" tabindex="-1" aria-labelledby="cancelModalTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-body p-4">
+        <h2 class="jh-h3" id="cancelModalTitle">Cancel this group deal?</h2>
+        <p class="text-muted mb-0">The deal for “<span data-deal-name></span>” will close now. Nobody has joined,
+          so nobody is charged. You can start a new deal for this product afterwards.</p>
+      </div>
+      <div class="modal-footer border-0 pt-0 px-4 pb-4">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Keep deal</button>
+        <button type="submit" class="btn btn-danger">Cancel deal</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // copy the product name and cancel URL from the clicked button into the modal
+  document.getElementById("cancelModal").addEventListener("show.bs.modal", (event) => {
+    const button = event.relatedTarget;
+    event.target.querySelector("form").action = button.dataset.action;
+    event.target.querySelector("[data-deal-name]").textContent = button.dataset.name;
+  });
+</script>
 {% endblock %}

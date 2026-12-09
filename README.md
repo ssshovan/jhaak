@@ -88,6 +88,7 @@ app/
 | add a sort option on Group deals | the `DEAL_SORTS` dict in `deal_service.py` |
 | change the deal page | `templates/deals/detail.html`; the countdown is `static/js/countdown.js` |
 | connect the Join button to payment | `templates/deals/_join_button.html` (last branch) |
+| change when a seller may cancel a deal | `can_cancel()` in `deal_service.py` (now: open and nobody joined) |
 | change the seller's deal pages | `app/routes/seller_deals.py`, `templates/seller_deals/`, live preview in `static/js/deal_form.js` |
 
 ## Team workflow

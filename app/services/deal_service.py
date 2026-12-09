@@ -139,3 +139,15 @@ def create_deal(product, form):
     db.session.add(deal)
     db.session.commit()
     return deal
+
+
+# ---------- seller: cancel a deal ----------
+
+def can_cancel(deal):
+    """A seller may cancel only an open deal that nobody has joined (so no money is held)."""
+    return deal.status == "open" and deal.joined_count == 0
+
+
+def cancel_deal(deal):
+    deal.status = "cancelled"
+    db.session.commit()

@@ -4,7 +4,9 @@
   the last branch with a POST form to the payment route, e.g.
     <form method="post" action="{{ url_for('payments.start_deal_checkout', deal_id=deal.id) }}"> ... </form>
 #}
-{% if not deal.is_joinable %}
+{% if deal.status == "cancelled" %}
+  <a class="btn btn-outline-secondary btn-lg w-100" href="{{ url_for('deals.index') }}">See other group deals</a>
+{% elif not deal.is_joinable %}
   <button class="btn btn-outline-secondary btn-lg w-100" disabled><i class="bi bi-clock-history me-1"></i> This deal has ended</button>
 {% elif is_owner %}
   <button class="btn btn-outline-secondary btn-lg w-100" disabled><i class="bi bi-shop me-1"></i> This is your deal</button>
