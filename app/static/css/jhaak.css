@@ -254,6 +254,7 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 { color: var(--jh-ink); }
 .jh-badge-success { background: var(--jh-success-soft); color: var(--jh-success-ink); }
 .jh-badge-danger  { background: var(--jh-danger-soft); color: var(--jh-danger-ink); }
 .jh-badge-warning { background: var(--jh-warning-soft); color: var(--jh-warning-ink); }
+.jh-badge-neutral { background: var(--jh-surface-2); color: var(--jh-muted); }
 
 /* ---------- 10. Home page ---------- */
 .jh-hero {
@@ -460,6 +461,13 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 { color: var(--jh-ink); }
 .jh-countdown.is-ended span { color: var(--jh-subtle); }
 .jh-tier-ladder li.is-locked strong { color: var(--jh-muted); }
 .jh-tier-ladder li.is-locked em { color: var(--jh-muted); }
+@media (max-width: 575.98px) {               /* phones: keep the Join button on the first screen */
+  .jh-gallery-main { aspect-ratio: 16 / 9; }
+  .jh-countdown > div { padding: 6px 4px; }
+  .jh-countdown span { font-size: 22px; line-height: 28px; }
+}
+.jh-deal-row { padding: 16px; }
+.jh-deal-row + .jh-deal-row { border-top: 1px solid var(--jh-border); }
 .jh-steps { padding-left: 20px; margin: 0; font-size: 14px; }
 .jh-steps li { margin-bottom: 10px; }
 
