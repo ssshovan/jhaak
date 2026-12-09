@@ -1,7 +1,7 @@
-"""Seller pages: My group deals, Start a group deal."""
+"""Seller pages: My group deals, Start a group deal, Cancel a deal."""
 from datetime import timedelta
 
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 
 from app.extensions import db
@@ -61,3 +61,18 @@ def new():
                            "image": p.cover_image} for p in products}
     return render_template("seller_deals/form.html", form=form, product_info=product_info,
                            max_tiers=deal_service.MAX_TIERS)
+
+
+@seller_deals_bp.route("/<int:deal_id>/cancel", methods=["POST"])
+@role_required("seller")
+def cancel(deal_id):
+    deal = db.session.get(Deal, deal_id)
+    # a seller can only cancel their own deals; anything else looks like 404
+    if deal is None or deal.product.seller_id != current_user.id:
+        abort(404)
+    if not deal_service.can_cancel(deal):
+        flash("This deal can't be cancelled: buyers have already joined, or it is no longer open.", "danger")
+        return redirect(url_for("seller_deals.index"))
+    deal_service.cancel_deal(deal)
+    flash(f"The group deal for “{deal.product.name}” was cancelled.", "info")
+    return redirect(url_for("seller_deals.index"))
