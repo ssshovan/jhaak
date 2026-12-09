@@ -33,17 +33,6 @@
         </div>
       {% endif %}
     </div>
-
-    {# ---------- how it works ---------- #}
-    <div class="jh-card mt-4"><div class="jh-card-body">
-      <h2 class="jh-h3 mb-3">How this group deal works</h2>
-      <ol class="jh-steps">
-        <li><strong>Join and pay {{ deal.starting_price|taka }}.</strong> Your money is held safely in escrow.</li>
-        <li><strong>Invite friends.</strong> Every new buyer moves the group closer to a cheaper tier.</li>
-        <li><strong>At the deadline</strong>, if {{ deal.min_group_size }} buyers joined, everyone pays the best tier
-          reached and gets the difference back. If not, everyone gets a full refund.</li>
-      </ol>
-    </div></div>
   </div>
 
   {# ---------- deal box ---------- #}
@@ -89,18 +78,31 @@
       </div>
 
       {# countdown #}
-      <div class="jh-overline mb-2">
-        {% if deal.is_joinable %}Ends {{ deal.deadline|bd_datetime }}{% else %}Ended {{ deal.deadline|bd_datetime }}{% endif %}
-      </div>
-      <div class="jh-countdown mb-4 {{ 'is-ended' if not deal.is_joinable }}" data-countdown="{{ deal.deadline|iso_utc }}">
-        {% for unit, label in [("days", "Days"), ("hours", "Hours"), ("minutes", "Mins"), ("seconds", "Secs")] %}
-          <div><span data-unit="{{ unit }}">--</span><small>{{ label }}</small></div>
-        {% endfor %}
-      </div>
-      <div id="deal-ended" class="jh-alert jh-alert-warning mb-3 {{ '' if not deal.is_joinable else 'd-none' }}">
-        <i class="bi bi-clock-history"></i>
-        <div>This deal has ended. {% if deal.status == "open" %}It is being closed and buyers will be notified.{% endif %}</div>
-      </div>
+      {% if deal.status == "cancelled" %}
+        <div class="jh-alert jh-alert-danger mb-3">
+          <i class="bi bi-x-circle"></i>
+          <div><strong>This deal was cancelled by the seller</strong> before anyone joined. Nobody was charged.</div>
+        </div>
+      {% else %}
+        <div class="jh-overline mb-2">
+          {% if deal.is_joinable %}Ends {{ deal.deadline|bd_datetime }}{% else %}Ended {{ deal.deadline|bd_datetime }}{% endif %}
+        </div>
+        {# the timer only ticks while the deal can be joined #}
+        <div class="jh-countdown mb-4 {{ 'is-ended' if not deal.is_joinable }}"
+             {% if deal.is_joinable %}data-countdown="{{ deal.deadline|iso_utc }}"{% endif %}>
+          {% for unit, label in [("days", "Days"), ("hours", "Hours"), ("minutes", "Mins"), ("seconds", "Secs")] %}
+            <div><span data-unit="{{ unit }}">{{ "--" if deal.is_joinable else "00" }}</span><small>{{ label }}</small></div>
+          {% endfor %}
+        </div>
+        <div id="deal-ended" class="jh-alert jh-alert-warning mb-3 {{ '' if not deal.is_joinable else 'd-none' }}">
+          <i class="bi bi-clock-history"></i>
+          <div>
+            {% if deal.status == "successful" %}This deal closed successfully.
+            {% elif deal.status == "failed" %}This deal didn't reach its group size. Every buyer was refunded.
+            {% else %}This deal has ended. It is being closed and buyers will be notified.{% endif %}
+          </div>
+        </div>
+      {% endif %}
 
       {% include "deals/_join_button.html" %}
     </div></div>
@@ -119,6 +121,17 @@
                 {% else %}<i class="bi bi-lock"></i> {{ tier.min_buyers - deal.joined_count }} more to unlock{% endif %}</em>
           </li>
         {% endfor %}
+      </ol>
+    </div></div>
+
+    {# ---------- how it works (below the deal box so the Join button is near the top on phones) ---------- #}
+    <div class="jh-card mt-4"><div class="jh-card-body">
+      <h2 class="jh-h3 mb-3">How this group deal works</h2>
+      <ol class="jh-steps">
+        <li><strong>Join and pay {{ deal.starting_price|taka }}.</strong> Your money is held safely in escrow.</li>
+        <li><strong>Invite friends.</strong> Every new buyer moves the group closer to a cheaper tier.</li>
+        <li><strong>At the deadline</strong>, if {{ deal.min_group_size }} buyers joined, everyone pays the best tier
+          reached and gets the difference back. If not, everyone gets a full refund.</li>
       </ol>
     </div></div>
   </div>
