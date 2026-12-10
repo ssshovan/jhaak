@@ -39,6 +39,8 @@ def create_app(config_class=Config):
     from app.routes.transactions import transactions_bp
     from app.routes.seller_deals import seller_deals_bp
     from app.routes.deals import deals_bp
+    from app.routes.payments import payments_bp
+
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(seller_products_bp)
@@ -48,6 +50,8 @@ def create_app(config_class=Config):
     app.register_blueprint(transactions_bp)
     app.register_blueprint(seller_deals_bp)
     app.register_blueprint(deals_bp)
+    app.register_blueprint(payments_bp)
+
     # template filters ({{ price|taka }})
     from app.utils.filters import register_filters
 
