@@ -4,7 +4,7 @@ from flask_login import current_user
 
 from app.extensions import db
 from app.models.deal import Deal
-from app.services import deal_service
+from app.services import deal_service, delivery_service
 
 deals_bp = Blueprint("deals", __name__, url_prefix="/deals")
 
@@ -27,10 +27,15 @@ def detail(deal_id):
     if deal.product.is_draft and not is_owner:
         abort(404)
 
+    delivery_selection = None
+    if current_user.is_authenticated and current_user.role == "buyer":
+        delivery_selection = delivery_service.get_selection(current_user.id)
+
     return render_template(
         "deals/detail.html",
         deal=deal,
         product=deal.product,
         is_owner=is_owner,
         joined=deal_service.has_joined(deal, current_user),
+        delivery_selection=delivery_selection,
     )
