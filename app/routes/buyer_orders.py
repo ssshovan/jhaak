@@ -1,0 +1,80 @@
+"""Buyer order tracking and receipt confirmation routes."""
+
+from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask_login import current_user
+
+from app.models.order import Order
+from app.services import order_service
+from app.utils.decorators import role_required
+
+
+buyer_orders_bp = Blueprint(
+    "buyer_orders",
+    __name__,
+    url_prefix="/buyer/orders",
+)
+
+
+@buyer_orders_bp.route("/", methods=["GET"])
+@role_required("buyer")
+def index():
+    orders = order_service.get_buyer_orders(current_user.id)
+    late_order_ids = {
+        order.id for order in orders if order_service.is_order_late(order)
+    }
+
+    return render_template(
+        "orders/buyer_index.html",
+        orders=orders,
+        late_order_ids=late_order_ids,
+    )
+
+
+@buyer_orders_bp.route("/<int:order_id>", methods=["GET"])
+@role_required("buyer")
+def detail(order_id):
+    order = order_service.get_buyer_order(order_id, current_user.id)
+    if order is None:
+        abort(404)
+
+    return render_template(
+        "orders/buyer_detail.html",
+        order=order,
+        statuses=Order.STATUSES,
+        is_late=order_service.is_order_late(order),
+    )
+
+
+@buyer_orders_bp.route("/<int:order_id>/confirm", methods=["POST"])
+@role_required("buyer")
+def confirm_received(order_id):
+    order = order_service.get_buyer_order(order_id, current_user.id)
+    if order is None:
+        abort(404)
+
+    try:
+        order_service.confirm_received(order)
+    except ValueError as exc:
+        flash(str(exc), "warning")
+    else:
+        flash("You confirmed that the order was received.", "success")
+
+    return redirect(url_for("buyer_orders.detail", order_id=order.id))
+
+
+@buyer_orders_bp.route("/<int:order_id>/problem", methods=["POST"])
+@role_required("buyer")
+def report_problem(order_id):
+    order = order_service.get_buyer_order(order_id, current_user.id)
+    if order is None:
+        abort(404)
+
+    message = request.form.get("problem_report", "")
+    try:
+        order_service.report_problem(order, message)
+    except ValueError as exc:
+        flash(str(exc), "warning")
+    else:
+        flash("Your problem report was submitted to the seller.", "success")
+
+    return redirect(url_for("buyer_orders.detail", order_id=order.id))
