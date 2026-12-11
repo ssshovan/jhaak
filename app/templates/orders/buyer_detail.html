@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+
+{% from "partials/_page_header.html" import page_header %}
+
+{% block title %}Track Order #{{ order.id }}{% endblock %}
+
+{% block content %}
+
+{{ page_header("Track Your Order", [
+    ("My Orders", url_for("buyer_orders.index")),
+    ("Order Details", None)
+]) }}
+
+<div class="mb-3">
+    <a
+        href="{{ url_for('buyer_orders.index') }}"
+        class="btn btn-outline-secondary btn-sm"
+    >
+        <i class="bi bi-arrow-left me-1"></i>
+        Back to My Orders
+    </a>
+</div>
+
+{% if is_late %}
+<div class="alert alert-danger">
+    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+    The expected delivery date has passed and the order has not been delivered yet.
+</div>
+{% endif %}
+
+{% if order.problem_report %}
+<div class="alert alert-warning">
+    <h5 class="mb-2">
+        <i class="bi bi-exclamation-circle me-1"></i>
+        Problem Report Submitted
+    </h5>
+    <p class="mb-1">{{ order.problem_report }}</p>
+    {% if order.problem_reported_at %}
+    <small class="text-muted">
+        Submitted {{ order.problem_reported_at.strftime("%d %b %Y, %I:%M %p") }}
+    </small>
+    {% endif %}
+</div>
+{% endif %}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="jh-card">
+            <h2 class="jh-h3 mb-3">Order Information</h2>
+
+            <div class="mb-3">
+                <div class="text-muted small">Order Number</div>
+                <strong>#{{ order.id }}</strong>
+            </div>
+
+            <div class="mb-3">
+                <div class="text-muted small">Product</div>
+                <strong>{{ order.product.name }}</strong>
+            </div>
+
+            <div class="mb-3">
+                <div class="text-muted small">Seller</div>
+                <strong>{{ order.seller.name }}</strong>
+                <div class="jh-caption">{{ order.seller.email }}</div>
+            </div>
+
+            <div class="mb-3">
+                <div class="text-muted small">Amount Paid</div>
+                <strong>{{ order.participant.amount_paid|taka }}</strong>
+            </div>
+
+            <div class="mb-3">
+                <div class="text-muted small">Order Placed</div>
+                <strong>{{ order.created_at.strftime("%d %b %Y, %I:%M %p") }}</strong>
+            </div>
+
+            <div>
+                <div class="text-muted small">Current Status</div>
+                {% if order.status == "Delivered" %}
+                    <span class="jh-badge jh-badge-success">{{ order.status }}</span>
+                {% elif order.status == "Shipped" %}
+                    <span class="jh-badge jh-badge-info">{{ order.status }}</span>
+                {% elif order.status == "Packed" %}
+                    <span class="jh-badge jh-badge-warning">{{ order.status }}</span>
+                {% else %}
+                    <span class="jh-badge jh-badge-neutral">{{ order.status }}</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="jh-card mt-4">
+            <h2 class="jh-h3 mb-3">Delivery Information</h2>
+
+            <div class="mb-3">
+                <div class="text-muted small">Delivery Method</div>
+                <strong>{{ order.delivery_method|title }}</strong>
+            </div>
+
+            <div class="mb-3">
+                <div class="text-muted small">Delivery Region</div>
+                <strong>{{ order.delivery_region or "Not specified" }}</strong>
+            </div>
+
+            <div class="mb-3">
+                <div class="text-muted small">Delivery Address / Pickup Point</div>
+                <strong>{{ order.delivery_address }}</strong>
+            </div>
+
+            <div class="mb-3">
+                <div class="text-muted small">Delivery Charge</div>
+                <strong>{{ order.delivery_charge|taka }}</strong>
+            </div>
+
+            <div>
+                <div class="text-muted small">Expected Delivery Date</div>
+                {% if order.expected_delivery_date %}
+                    <strong>{{ order.expected_delivery_date.strftime("%d %b %Y") }}</strong>
+                {% else %}
+                    <span class="text-muted">The seller has not set an expected date yet.</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="jh-card">
+            <h2 class="jh-h3 mb-3">Order Progress</h2>
+            <ol class="list-group list-group-numbered list-group-flush">
+                {% set current_index = statuses.index(order.status) %}
+                {% for status in statuses %}
+                <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                    <span>{{ status }}</span>
+                    {% if loop.index0 < current_index %}
+                        <span class="jh-badge jh-badge-success">Completed</span>
+                    {% elif loop.index0 == current_index %}
+                        <span class="jh-badge jh-badge-info">Current</span>
+                    {% else %}
+                        <span class="text-muted small">Pending</span>
+                    {% endif %}
+                </li>
+                {% endfor %}
+            </ol>
+        </div>
+
+        {% if order.status == "Delivered" and not order.buyer_confirmed_at %}
+        <div class="jh-card mt-4">
+            <h2 class="jh-h3 mb-2">Confirm Receipt</h2>
+            <p class="text-muted small">
+                Confirm only after you have received the product.
+            </p>
+            <form method="POST" action="{{ url_for('buyer_orders.confirm_received', order_id=order.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-success w-100">
+                    <i class="bi bi-check-circle me-1"></i>
+                    I Received This Order
+                </button>
+            </form>
+        </div>
+        {% elif order.buyer_confirmed_at %}
+        <div class="jh-card mt-4">
+            <h2 class="jh-h3 mb-2">
+                <i class="bi bi-check-circle-fill text-success me-1"></i>
+                Receipt Confirmed
+            </h2>
+            <p class="text-muted mb-0">
+                You confirmed receipt on
+                {{ order.buyer_confirmed_at.strftime("%d %b %Y, %I:%M %p") }}.
+            </p>
+        </div>
+        {% endif %}
+
+        {% if not order.buyer_confirmed_at and not order.problem_report %}
+        <div class="jh-card mt-4">
+            <h2 class="jh-h3 mb-2">Report a Problem</h2>
+            <p class="text-muted small">
+                If there is an issue with this order, describe it here. The seller will be able to see your report.
+            </p>
+            <form method="POST" action="{{ url_for('buyer_orders.report_problem', order_id=order.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label for="problem_report" class="form-label">Your message</label>
+                <textarea
+                    id="problem_report"
+                    name="problem_report"
+                    class="form-control mb-3"
+                    rows="4"
+                    maxlength="5000"
+                    required
+                ></textarea>
+                <button type="submit" class="btn btn-outline-warning w-100">
+                    <i class="bi bi-flag me-1"></i>
+                    Submit Problem Report
+                </button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}

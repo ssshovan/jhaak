@@ -1,9 +1,4 @@
-"""
-App settings. Values come from the .env file (never committed to GitHub).
 
-Local:      DATABASE_URL=mysql+pymysql://root:@localhost/jhaak_db   (XAMPP)
-Production: DATABASE_URL points to TiDB Cloud (set on Render).
-"""
 import os
 
 from dotenv import load_dotenv
@@ -17,11 +12,25 @@ class Config:
 
     # Database
     SQLALCHEMY_DATABASE_URI = os.getenv(
-        "DATABASE_URL", "mysql+pymysql://root:@localhost/jhaak_db"
+        "DATABASE_URL",
+        "mysql+pymysql://root:@localhost/jhaak_db"
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-    # pre_ping + recycle: avoid "MySQL server has gone away" on idle connections
-    SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True, "pool_recycle": 280}
 
-    # Uploads (product images)
-    MAX_CONTENT_LENGTH = 8 * 1024 * 1024  # 8 MB per request
+    SQLALCHEMY_ENGINE_OPTIONS = {
+        "pool_pre_ping": True,
+        "pool_recycle": 280
+    }
+
+    # Uploads
+    MAX_CONTENT_LENGTH = 8 * 1024 * 1024
+
+    # SSLCommerz Sandbox
+    SSLCZ_STORE_ID = os.getenv("SSLCZ_STORE_ID")
+    SSLCZ_STORE_PASSWD = os.getenv("SSLCZ_STORE_PASSWD")
+
+    SSLCZ_IS_SANDBOX = (
+        os.getenv("SSLCZ_IS_SANDBOX", "True")
+        .strip()
+        .lower() in {"1", "true", "yes", "on"}
+    )

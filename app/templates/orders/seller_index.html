@@ -1,0 +1,169 @@
+
+{% extends "base.html" %}
+
+{% from "partials/_page_header.html" import page_header %}
+
+{% block title %}My Orders{% endblock %}
+
+{% block content %}
+
+{{ page_header("My Orders", [
+    ("Seller Centre", None),
+    ("Orders", None)
+]) }}
+
+<div class="jh-card mt-3">
+
+    {% if orders %}
+
+    <div class="table-responsive">
+
+        <table class="table jh-table align-middle mb-0">
+
+            <thead>
+                <tr>
+                    <th>Order ID</th>
+                    <th>Product</th>
+                    <th>Buyer</th>
+                    <th>Amount Paid</th>
+                    <th>Expected Delivery</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for order in orders %}
+
+                <tr>
+
+                    <td>
+                        <strong>#{{ order.id }}</strong>
+                    </td>
+
+                    <td>
+                        <div class="fw-semibold">
+                            {{ order.product.name }}
+                        </div>
+                    </td>
+
+                    <td>
+                        {{ order.buyer.name }}
+                        <div class="jh-caption">
+                            {{ order.buyer.email }}
+                        </div>
+                    </td>
+
+                    <td class="text-nowrap">
+                        {{ order.participant.amount_paid|taka }}
+                    </td>
+
+                    <td class="text-nowrap">
+
+                        {% if order.expected_delivery_date %}
+
+                            {{ order.expected_delivery_date.strftime("%d %b %Y") }}
+
+                        {% else %}
+
+                            <span class="text-muted">
+                                Not scheduled
+                            </span>
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+
+                        {% if order.id in late_order_ids %}
+
+                            <span class="jh-badge jh-badge-danger">
+                                Late
+                            </span>
+
+                        {% elif order.status == "Delivered" %}
+
+                            <span class="jh-badge jh-badge-success">
+                                Delivered
+                            </span>
+
+                        {% elif order.status == "Shipped" %}
+
+                            <span class="jh-badge jh-badge-info">
+                                Shipped
+                            </span>
+
+                        {% elif order.status == "Packed" %}
+
+                            <span class="jh-badge jh-badge-warning">
+                                Packed
+                            </span>
+
+                        {% else %}
+
+                            <span class="jh-badge jh-badge-neutral">
+                                {{ order.status }}
+                            </span>
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+
+                        <a
+                            href="{{ url_for(
+                                'orders.seller_detail',
+                                order_id=order.id
+                            ) }}"
+                            class="btn btn-outline-secondary btn-sm"
+                        >
+                            <i class="bi bi-eye"></i>
+                            View
+                        </a>
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% else %}
+
+    <div class="jh-empty">
+
+        <span class="jh-empty-icon">
+            <i class="bi bi-box-seam"></i>
+        </span>
+
+        <h2 class="jh-h3">
+            No orders yet
+        </h2>
+
+        <p class="text-muted">
+            Orders from buyers who successfully join your group deals
+            will appear here.
+        </p>
+
+        <a
+            href="{{ url_for('seller_deals.index') }}"
+            class="btn btn-primary"
+        >
+            View Group Deals
+        </a>
+
+    </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}
