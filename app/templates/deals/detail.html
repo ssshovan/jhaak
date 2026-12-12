@@ -53,7 +53,7 @@
             ({{ ((product.price - deal.current_price) * 100 / product.price)|round|int }}%)</span>
         {% endif %}
       </div>
-      <div class="jh-caption mb-3">Current group price · Tier {{ deal.tiers.index(deal.current_tier) + 1 }} of {{ deal.tiers|length }}</div>
+      <div class="jh-caption mb-3">{{ "Current" if deal.is_joinable else "Final" }} group price · Tier {{ deal.tiers.index(deal.current_tier) + 1 }} of {{ deal.tiers|length }}</div>
 
       {# progress #}
       <div class="d-flex justify-content-between jh-small mb-1">
@@ -65,15 +65,28 @@
         <div class="progress-bar" style="width: {{ deal.progress_percent }}%"></div>
       </div>
       <div class="jh-small mb-4">
-        {% if deal.buyers_to_minimum %}
-          <i class="bi bi-people me-1 text-primary"></i><strong>{{ deal.buyers_to_minimum }} more
-          buyer{{ "" if deal.buyers_to_minimum == 1 else "s" }} needed</strong> for this deal to succeed.
+        {% if not deal.is_joinable %}
+          {# joining is closed: show the result, not "more buyers needed" hints #}
+          {% if deal.status == "cancelled" %}
+            <i class="bi bi-x-circle me-1 text-muted"></i>Joining closed when the seller cancelled the deal.
+          {% elif deal.buyers_to_minimum %}
+            <i class="bi bi-x-circle me-1 text-danger"></i>The group needed {{ deal.min_group_size }} buyers
+            and {{ deal.joined_count }} joined, so the deal did not go ahead.
+          {% else %}
+            <i class="bi bi-check-circle me-1 text-success"></i><strong>The group reached its minimum.</strong>
+            Buyers pay the final price of {{ deal.current_price|taka }}.
+          {% endif %}
         {% else %}
-          <i class="bi bi-check-circle me-1 text-success"></i><strong>Minimum group reached!</strong> This deal will go ahead.
-        {% endif %}
-        {% if deal.next_tier %}
-          <br><i class="bi bi-arrow-down-circle me-1 text-primary"></i>{{ deal.buyers_to_next_tier }} more
-          unlock{{ "s" if deal.buyers_to_next_tier == 1 }} <strong>{{ deal.next_tier.price|taka }}</strong> for everyone.
+          {% if deal.buyers_to_minimum %}
+            <i class="bi bi-people me-1 text-primary"></i><strong>{{ deal.buyers_to_minimum }} more
+            buyer{{ "" if deal.buyers_to_minimum == 1 else "s" }} needed</strong> for this deal to succeed.
+          {% else %}
+            <i class="bi bi-check-circle me-1 text-success"></i><strong>Minimum group reached!</strong> This deal will go ahead.
+          {% endif %}
+          {% if deal.next_tier %}
+            <br><i class="bi bi-arrow-down-circle me-1 text-primary"></i>{{ deal.buyers_to_next_tier }} more
+            unlock{{ "s" if deal.buyers_to_next_tier == 1 }} <strong>{{ deal.next_tier.price|taka }}</strong> for everyone.
+          {% endif %}
         {% endif %}
       </div>
 
@@ -118,6 +131,7 @@
             <strong>{{ tier.price|taka }}</strong>
             <em>{% if tier == deal.current_tier %}<i class="bi bi-check-circle-fill"></i> Current price
                 {% elif unlocked %}Unlocked
+                {% elif not deal.is_joinable %}<i class="bi bi-lock"></i> Not reached
                 {% else %}<i class="bi bi-lock"></i> {{ tier.min_buyers - deal.joined_count }} more to unlock{% endif %}</em>
           </li>
         {% endfor %}
