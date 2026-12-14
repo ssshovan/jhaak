@@ -212,6 +212,14 @@
 
         {% if current_user.is_authenticated %}
 
+        {# Module 3: bell with the number of unread deal alerts (from the context processor) #}
+        <li class="nav-item">
+          <a class="jh-bell" href="{{ url_for('account.notifications') }}" aria-label="Notifications">
+            <i class="bi bi-bell"></i>
+            {% if unread_alerts %}<span class="jh-bell-count">{{ unread_alerts if unread_alerts < 10 else "9+" }}</span>{% endif %}
+          </a>
+        </li>
+
         <li class="nav-item dropdown">
 
           <a
@@ -252,6 +260,15 @@
 
             </li>
 
+
+            <li>
+              <hr class="dropdown-divider">
+            </li>
+
+            <li><a class="dropdown-item" href="{{ url_for('account.notifications') }}">
+              <i class="bi bi-bell me-2"></i>Notifications</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('account.alerts') }}">
+              <i class="bi bi-sliders me-2"></i>Alert settings</a></li>
 
             <li>
               <hr class="dropdown-divider">
