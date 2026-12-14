@@ -22,6 +22,7 @@ from app.models.transaction import (
 from app.services import (
     deal_service,
     delivery_service,
+    notification_service,
     order_service,
     sslcommerz_service,
     transaction_service,
@@ -163,6 +164,13 @@ def _record_validated_join(
 
         # 5. Commit all records together.
         db.session.commit()
+
+        # 6. Module 3 (SCRUM-38): tell every buyer in this deal the new numbers
+        #    ("2 more buyers needed!"). An alert problem must never undo a payment.
+        try:
+            notification_service.notify_deal_progress(deal)
+        except Exception:
+            db.session.rollback()
 
         return True
 
