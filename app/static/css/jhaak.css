@@ -471,5 +471,67 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 { color: var(--jh-ink); }
 .jh-steps { padding-left: 20px; margin: 0; font-size: 14px; }
 .jh-steps li { margin-bottom: 10px; }
 
-/* ---------- 18. Footer ---------- */
+/* ---------- 18. Telegram alerts & notifications (Module 3) ---------- */
+.jh-bell {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; border-radius: 50%; background: var(--jh-surface-2);
+  color: var(--jh-ink); font-size: 18px; text-decoration: none;
+}
+.jh-bell:hover { color: var(--jh-primary); }
+.jh-bell-count {
+  position: absolute; top: -2px; right: -2px; min-width: 18px; height: 18px; padding: 0 4px;
+  border-radius: 999px; background: var(--jh-danger); color: #fff; font-size: 11px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.jh-account-nav { padding-bottom: 8px; }
+.jh-account-nav a {
+  display: flex; align-items: center; gap: 10px; margin: 2px 8px; padding: 9px 12px;
+  border-radius: var(--jh-radius-md); color: var(--jh-body); font-weight: 600; font-size: 14px; text-decoration: none;
+}
+.jh-account-nav a:hover { background: var(--jh-surface-2); color: var(--jh-ink); }
+.jh-account-nav a.active { background: var(--jh-primary-soft); color: var(--jh-primary); }
+.jh-count {
+  margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px;
+  background: var(--jh-danger); color: #fff; font-size: 11px; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+
+.jh-icon-telegram { background: var(--jh-telegram-soft); color: var(--jh-telegram); }
+.jh-avatar-telegram { background: var(--jh-telegram); color: #fff; }
+.jh-howto { background: var(--jh-canvas); border: 1px solid var(--jh-border); border-radius: var(--jh-radius-md); padding: 16px; }
+.jh-numbered { list-style: none; counter-reset: step; padding: 0; margin: 0; font-size: 14px; }
+.jh-numbered li { counter-increment: step; display: flex; gap: 10px; margin-bottom: 8px; }
+.jh-numbered li::before {
+  content: counter(step); flex: 0 0 22px; height: 22px; border-radius: 50%;
+  background: var(--jh-telegram); color: #fff; font-size: 12px; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.jh-linked-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+  background: var(--jh-canvas); border: 1px solid var(--jh-border); border-radius: var(--jh-radius-md); padding: 14px 16px;
+}
+.jh-switch-row { display: flex; align-items: center; gap: 14px; padding: 14px 0; }
+.jh-switch-row + .jh-switch-row { border-top: 1px solid var(--jh-border); }
+.jh-switch-row > .bi { font-size: 18px; }
+.jh-switch-row .form-check-input { width: 2.6em; height: 1.4em; cursor: pointer; }
+
+.jh-tabs { border-bottom: 1px solid var(--jh-border); gap: 4px; }
+.jh-tabs .nav-link { color: var(--jh-muted); font-weight: 600; font-size: 14px; border-bottom: 2px solid transparent; border-radius: 0; }
+.jh-tabs .nav-link.active { color: var(--jh-primary); border-bottom-color: var(--jh-primary); }
+
+.jh-note { display: flex; gap: 14px; padding: 18px 20px; }
+.jh-note.is-unread { border-color: var(--jh-primary-border); background: #FCFCFF; }
+.jh-note-title { font-size: 16px; font-weight: 700; color: var(--jh-ink); margin: 0 0 4px; }
+.jh-note-icon {
+  flex: 0 0 40px; width: 40px; height: 40px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 18px;
+}
+.jh-note-warning { background: var(--jh-warning-soft); color: var(--jh-warning); }
+.jh-note-success { background: var(--jh-success-soft); color: var(--jh-success); }
+.jh-note-danger  { background: var(--jh-danger-soft); color: var(--jh-danger); }
+.jh-note-info    { background: var(--jh-primary-soft); color: var(--jh-primary); }
+.jh-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--jh-primary); margin-left: 6px; }
+
+/* ---------- 19. Footer ---------- */
 .jh-footer { background: var(--jh-surface); border-top: 1px solid var(--jh-border); color: var(--jh-muted); font-size: 13px; }

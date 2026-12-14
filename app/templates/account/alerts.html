@@ -1,0 +1,153 @@
+{#
+  Alert settings - Figma TG-01 (not connected), TG-02 (waiting for Start),
+  TG-03 (connected) and TG-04 (connection problem). link.status picks the state.
+#}
+{% extends "base.html" %}
+{% from "partials/_page_header.html" import page_header %}
+{% block title %}Alert settings{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-3">{% include "account/_sidebar.html" %}</div>
+
+  <div class="col-lg-9">
+    {{ page_header("Alert settings", [("My account", None), ("Alert settings", None)]) }}
+    <p class="text-muted mt-n3 mb-4">Choose how Jhaak tells you about group deals you have joined.</p>
+
+    {% if not configured %}
+      <div class="jh-alert jh-alert-warning mb-4">
+        <i class="bi bi-exclamation-triangle"></i>
+        <div><strong>Telegram isn't set up on this server yet.</strong> Add TELEGRAM_BOT_TOKEN to the .env file.
+          Alerts are still saved on your Notifications page.</div>
+      </div>
+    {% endif %}
+
+    {# ---------- Telegram card ---------- #}
+    <section class="jh-card mb-4"><div class="jh-card-body">
+      <div class="d-flex gap-3 mb-3">
+        <span class="jh-icon-tile jh-icon-telegram"><i class="bi bi-send"></i></span>
+        <div>
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <h2 class="jh-h3 mb-0">Telegram deal alerts</h2>
+            {% if link.status == "connected" %}<span class="jh-badge jh-badge-success">● Connected</span>
+            {% elif link.status == "pending" %}<span class="jh-badge jh-badge-warning">● Waiting for you to tap Start</span>
+            {% elif link.status == "problem" %}<span class="jh-badge jh-badge-danger">● Connection problem</span>
+            {% else %}<span class="jh-badge jh-badge-neutral">● Not connected</span>{% endif %}
+          </div>
+          <p class="text-muted jh-small mb-0">Get a Telegram message from @{{ bot_username }} when a deal you joined
+            needs more buyers, succeeds, or fails and is refunded.</p>
+        </div>
+      </div>
+
+      {% if link.status == "connected" %}
+        {# ----- TG-03 connected ----- #}
+        <div class="jh-linked-row">
+          <span class="jh-avatar jh-avatar-telegram">{{ (link.telegram_username or current_user.name)[0]|upper }}</span>
+          <div class="flex-grow-1 min-w-0">
+            <div class="fw-semibold text-dark">{{ "@" ~ link.telegram_username if link.telegram_username else "Telegram chat" }}</div>
+            <div class="jh-caption">Linked {{ link.linked_at|bd_datetime }} · only your Telegram chat ID is stored</div>
+          </div>
+          <form method="post" action="{{ url_for('account.test') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-outline-secondary btn-sm"><i class="bi bi-send me-1"></i> Send test message</button>
+          </form>
+          <form method="post" action="{{ url_for('account.disconnect') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-outline-danger btn-sm">Disconnect</button>
+          </form>
+        </div>
+
+      {% elif link.status == "pending" %}
+        {# ----- TG-02 waiting for Start ----- #}
+        <div class="jh-alert jh-alert-info mb-3">
+          <i class="bi bi-info-circle"></i>
+          <div><strong>Finish linking in Telegram.</strong> Open the link and tap <strong>Start</strong> in the bot chat.
+            Your account is linked only after you do this.</div>
+        </div>
+        <label class="form-label">Your one-time link</label>
+        <div class="input-group mb-1">
+          <span class="input-group-text bg-white"><i class="bi bi-link-45deg"></i></span>
+          <input class="form-control" id="one-time-link" value="{{ one_time_link }}" readonly>
+          <button class="btn btn-outline-secondary" type="button"
+                  onclick="navigator.clipboard.writeText(document.getElementById('one-time-link').value); this.textContent='Copied'">
+            <i class="bi bi-copy"></i> Copy</button>
+        </div>
+        <div class="jh-caption text-warning-emphasis mb-3"><i class="bi bi-clock me-1"></i>
+          Link expires {{ link.token_expires_at|time_left|replace(" left", "") }} from now. Opening it on your phone works too.</div>
+        <div class="d-flex flex-wrap gap-2">
+          <a class="btn btn-telegram" href="{{ one_time_link }}" target="_blank" rel="noopener">
+            <i class="bi bi-box-arrow-up-right me-1"></i> Open Telegram</a>
+          <form method="post" action="{{ url_for('account.check') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-outline-secondary"><i class="bi bi-arrow-repeat me-1"></i> I tapped Start — check status</button>
+          </form>
+          <form method="post" action="{{ url_for('account.cancel') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-link">Cancel</button>
+          </form>
+        </div>
+
+      {% else %}
+        {% if link.status == "problem" %}
+          {# ----- TG-04 problem ----- #}
+          <div class="jh-alert jh-alert-danger mb-3">
+            <i class="bi bi-x-circle"></i>
+            <div><strong>We couldn't deliver your last alert.</strong> You may have blocked @{{ bot_username }} or deleted the chat.
+              Reconnect to get Telegram alerts again. Nothing was missed: every alert is on your Notifications page.</div>
+          </div>
+        {% endif %}
+        {# ----- TG-01 not connected ----- #}
+        <div class="jh-howto mb-3">
+          <div class="fw-semibold text-dark mb-2">How linking works — about 30 seconds</div>
+          <ol class="jh-numbered">
+            <li>Click <strong>Connect Telegram</strong>. Jhaak creates a one-time link just for your account.</li>
+            <li>Telegram opens the chat with @{{ bot_username }}. <strong>Tap Start</strong>, which is the step that links you.</li>
+            <li>Come back here and click <strong>check status</strong>. It changes to <strong>Connected</strong>.</li>
+          </ol>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-3">
+          <form method="post" action="{{ url_for('account.connect') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-telegram"><i class="bi bi-send me-1"></i>
+              {{ "Reconnect Telegram" if link.status == "problem" else "Connect Telegram" }}</button>
+          </form>
+          {% if link.status == "problem" %}
+            <form method="post" action="{{ url_for('account.disconnect') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-outline-secondary">Remove Telegram link</button>
+            </form>
+          {% else %}
+            <span class="jh-caption">Needs the Telegram app or web.telegram.org. Jhaak never sees your phone number.</span>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div></section>
+
+    {# ---------- which alerts go to Telegram ---------- #}
+    <form class="jh-card" method="post" action="{{ url_for('account.preferences') }}"><div class="jh-card-body">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <h2 class="jh-h3 mb-1">What we send to Telegram</h2>
+      <p class="text-muted jh-small mb-3">
+        {% if link.status == "connected" %}Choose which deal alerts also go to Telegram.{% else %}Available after Telegram is connected.{% endif %}
+        Every alert is always saved in your Notifications.</p>
+      {% set icons = {"deal_progress": "bi-people text-warning", "deal_success": "bi-check-circle text-success", "deal_failed": "bi-x-circle text-danger"} %}
+      {% for key, (label, explanation) in alert_types.items() %}
+        <div class="jh-switch-row">
+          <i class="bi {{ icons[key] }}"></i>
+          <label class="flex-grow-1" for="alert-{{ key }}">
+            <span class="fw-semibold text-dark d-block">{{ label }}</span>
+            <span class="jh-caption">{{ explanation }}</span>
+          </label>
+          <div class="form-check form-switch m-0">
+            <input class="form-check-input" type="checkbox" role="switch" id="alert-{{ key }}" name="alerts" value="{{ key }}"
+                   {{ "checked" if link["alert_" ~ key] }} {{ "disabled" if link.status != "connected" }}>
+          </div>
+        </div>
+      {% endfor %}
+      {% if link.status == "connected" %}
+        <div class="text-end mt-3"><button class="btn btn-primary">Save preferences</button></div>
+      {% endif %}
+    </div></form>
+  </div>
+</div>
+{% endblock %}
