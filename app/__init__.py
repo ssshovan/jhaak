@@ -32,6 +32,7 @@ def create_app(config_class=Config):
     from app.routes.transactions import transactions_bp
     from app.routes.seller_deals import seller_deals_bp
     from app.routes.deals import deals_bp
+    from app.routes.account import account_bp
     from app.routes.payments import payments_bp
     from app.routes.orders import orders_bp
     from app.routes.buyer_orders import buyer_orders_bp
@@ -46,6 +47,16 @@ def create_app(config_class=Config):
     app.register_blueprint(transactions_bp)
     app.register_blueprint(seller_deals_bp)
     app.register_blueprint(deals_bp)
+    app.register_blueprint(account_bp)
+
+    # unread alert count for the bell in the navbar, on every page
+    @app.context_processor
+    def unread_alerts():
+        from flask_login import current_user
+        from app.services.notification_service import unread_count
+        if current_user.is_authenticated:
+            return {"unread_alerts": unread_count(current_user)}
+        return {"unread_alerts": 0}
     app.register_blueprint(payments_bp)
     app.register_blueprint(orders_bp)
     app.register_blueprint(buyer_orders_bp)

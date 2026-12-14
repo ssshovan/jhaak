@@ -34,3 +34,7 @@ class Config:
         .strip()
         .lower() in {"1", "true", "yes", "on"}
     )
+
+    # Telegram deal alerts (Module 3) – from @BotFather
+    TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
+    TELEGRAM_BOT_USERNAME = os.getenv("TELEGRAM_BOT_USERNAME", "JhaakDealsBot")

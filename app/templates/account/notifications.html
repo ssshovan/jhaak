@@ -1,0 +1,82 @@
+{# Notifications - Figma TG-05 (list) and TG-06 (empty state). #}
+{% extends "base.html" %}
+{% from "partials/_page_header.html" import page_header %}
+{% block title %}Notifications{% endblock %}
+
+{% block content %}
+{# alert type -> (icon, colour) #}
+{% set looks = {
+  "deal_progress": ("bi-people", "warning"),
+  "deal_success": ("bi-check-circle", "success"),
+  "deal_failed": ("bi-x-circle", "danger"),
+  "test": ("bi-send", "info"),
+} %}
+<div class="row g-4">
+  <div class="col-lg-3">{% include "account/_sidebar.html" %}</div>
+
+  <div class="col-lg-9">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2">
+      {{ page_header("Notifications", [("My account", None), ("Notifications", None)]) }}
+      {% if counts.unread %}
+        <form method="post" action="{{ url_for('account.read_all') }}" class="mb-4">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-outline-secondary btn-sm">Mark all as read</button>
+        </form>
+      {% endif %}
+    </div>
+    <p class="text-muted mt-n3 mb-3">Updates on the group deals you have joined.</p>
+
+    {# Telegram status strip #}
+    <div class="jh-card px-3 py-2 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2 jh-small">
+      <span><i class="bi bi-send text-primary me-1"></i>
+        {% if link.status == "connected" %}Telegram alerts are on{% if link.telegram_username %} for <strong>@{{ link.telegram_username }}</strong>{% endif %}. The same alerts arrive on your phone.
+        {% else %}Telegram alerts are off. You'll only see alerts here.{% endif %}</span>
+      <a href="{{ url_for('account.alerts') }}">{{ "Manage alerts" if link.status == "connected" else "Connect Telegram" }}</a>
+    </div>
+
+    {# tabs #}
+    <ul class="nav jh-tabs mb-3">
+      {% for key, (label, _) in tabs.items() %}
+        <li class="nav-item"><a class="nav-link {{ 'active' if tab == key }}" href="{{ url_for('account.notifications', tab=key) }}">
+          {{ label }} ({{ counts[key] }})</a></li>
+      {% endfor %}
+    </ul>
+
+    {% for n in notifications %}
+      {% set icon, colour = looks.get(n.type, ("bi-bell", "info")) %}
+      <div class="jh-card jh-note {{ 'is-unread' if not n.is_read }} mb-3">
+        <span class="jh-note-icon jh-note-{{ colour }}"><i class="bi {{ icon }}"></i></span>
+        <div class="flex-grow-1 min-w-0">
+          <div class="d-flex justify-content-between gap-2">
+            <h2 class="jh-note-title">{{ n.title }}</h2>
+            <span class="jh-caption text-nowrap">{{ n.created_at|bd_datetime }}
+              {% if not n.is_read %}<span class="jh-dot" title="Unread"></span>{% endif %}</span>
+          </div>
+          <p class="jh-small mb-2">{{ n.message }}</p>
+          <div class="d-flex flex-wrap align-items-center gap-3">
+            {% if n.deal_id %}
+              <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('account.open_notification', note_id=n.id) }}">View deal</a>
+            {% endif %}
+            {% if n.telegram_status == "sent" %}
+              <span class="jh-caption"><i class="bi bi-send me-1"></i>Also sent to Telegram</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    {% else %}
+      {# TG-06 empty state #}
+      <div class="jh-card"><div class="jh-empty">
+        <span class="jh-empty-icon"><i class="bi bi-bell"></i></span>
+        <h2 class="jh-h3">{{ "No notifications yet" if tab == "all" else "Nothing here" }}</h2>
+        <p class="text-muted">Join a group deal and you'll see its updates here.</p>
+        <div class="d-flex flex-wrap justify-content-center gap-2">
+          <a class="btn btn-primary" href="{{ url_for('deals.index') }}">Browse group deals</a>
+          {% if link.status != "connected" %}
+            <a class="btn btn-outline-secondary" href="{{ url_for('account.alerts') }}"><i class="bi bi-send me-1"></i> Connect Telegram</a>
+          {% endif %}
+        </div>
+      </div></div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

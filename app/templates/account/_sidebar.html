@@ -1,0 +1,15 @@
+{# "My account" side menu from the Figma Telegram screens. Add a page here with one <a> line. #}
+<nav class="jh-card jh-account-nav">
+  <div class="jh-overline px-3 pt-3 pb-2">My account</div>
+  {% if current_user.role == "buyer" %}
+    <a class="{{ 'active' if request.blueprint == 'buyer_orders' }}" href="{{ url_for('buyer_orders.index') }}">
+      <i class="bi bi-cart"></i> Orders</a>
+  {% endif %}
+  <a class="{{ 'active' if request.blueprint == 'transactions' }}" href="{{ url_for('transactions.index') }}">
+    <i class="bi bi-shield-check"></i> Transactions</a>
+  <a class="{{ 'active' if request.endpoint == 'account.notifications' }}" href="{{ url_for('account.notifications') }}">
+    <i class="bi bi-bell"></i> Notifications
+    {% if unread_alerts %}<span class="jh-count">{{ unread_alerts }}</span>{% endif %}</a>
+  <a class="{{ 'active' if request.endpoint == 'account.alerts' }}" href="{{ url_for('account.alerts') }}">
+    <i class="bi bi-sliders"></i> Alert settings</a>
+</nav>
