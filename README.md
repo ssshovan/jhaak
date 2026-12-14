@@ -91,6 +91,23 @@ app/
 | change when a seller may cancel a deal | `can_cancel()` in `deal_service.py` (now: open and nobody joined) |
 | change the seller's deal pages | `app/routes/seller_deals.py`, `templates/seller_deals/`, live preview in `static/js/deal_form.js` |
 
+### Telegram deal alerts (Module 3 – Shovan)
+
+Setup: create a bot with **@BotFather** in Telegram, then add to `.env`:
+`TELEGRAM_BOT_TOKEN=...` and `TELEGRAM_BOT_USERNAME=YourBotName`. Without a token alerts are still saved in-app.
+
+How linking works: Connect → one-time link `t.me/<bot>?start=JHK...` → the buyer taps Start → "check status" reads the bot's messages (`getUpdates`), finds `/start JHK...` and saves the chat id. No public URL / webhook is needed.
+
+| I want to... | Change this |
+|---|---|
+| change an alert's wording | `progress_text()` in `app/services/notification_service.py` |
+| add a new alert type | `ALERT_TYPES` in `notification_service.py` + an `alert_<type>` column in `TelegramLink` (`app/models/notification.py`) + migrate |
+| change how long the one-time link works | `LINK_MINUTES` in `notification_service.py` |
+| send an alert from somewhere else | `notification_service.notify(user, deal, "deal_progress", title, message)` |
+| change where join alerts are sent | step 6 in `_record_validated_join()` in `app/routes/payments.py` |
+| change the Alert settings / Notifications pages | `app/routes/account.py`, `templates/account/` |
+| add a tab on Notifications | the `TABS` dict in `notification_service.py` |
+
 ## Team workflow
 
 - Never work on `main`. Create a branch per Jira task: `feature/SCRUM-12-transaction-ledger`
