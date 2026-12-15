@@ -1,11 +1,11 @@
 """Seller pages: My products, Add product, Edit product, Delete product."""
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user
 
 from app.extensions import db
 from app.forms.product_forms import ProductForm
 from app.models.product import Product
-from app.services import product_service
+from app.services import gemini_service, product_service
 from app.services.image_service import MAX_IMAGES_PER_PRODUCT
 from app.utils.decorators import role_required
 
@@ -100,3 +100,28 @@ def delete(product_id):
     product_service.delete_product(product)
     flash(f"“{name}” was deleted.", "info")
     return redirect(url_for("seller_products.index"))
+
+
+@seller_products_bp.route("/ai-draft", methods=["POST"])
+@role_required("seller")
+def ai_draft():
+    """
+    Called by the Add/Edit product page (JavaScript) when the seller clicks "Generate with AI".
+    Gets JSON {name, category_id, specs} and answers JSON {ok, description, tags} or {ok: false, error}.
+    Nothing is saved here: the draft only fills the form, the seller reviews it, then saves as usual.
+    """
+    data = request.get_json(silent=True) or {}
+    name = str(data.get("name", "")).strip()[:150]
+    specs = str(data.get("specs", "")).strip()[:1500]
+    if not name or not specs:
+        return jsonify(ok=False, error="Enter the product name and a few key specifications first."), 400
+
+    categories = dict(product_service.category_choices())
+    category = categories.get(int(data.get("category_id") or 0), "")
+    draft, error = gemini_service.write_product(name, category, specs, gemini_service.known_tags())
+    if error:
+        return jsonify(ok=False, error=error), 503
+
+    tags = [t for t in product_service.normalize_tags(", ".join(draft["tags"])).split(",") if t]
+    return jsonify(ok=True, description=draft["description"], tags=tags)
+

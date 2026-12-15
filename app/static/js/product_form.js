@@ -56,6 +56,12 @@
     source.classList.add("d-none");   // JS is on: hide the plain text field, show chips
     box.classList.remove("d-none");
     render();
+
+    // lets the AI writer (part 4) replace the tags: window.JhaakTags.set(["wireless", "battery"])
+    window.JhaakTags = {
+      get: () => tags.slice(),
+      set: (list) => { tags = list.map(clean).filter(Boolean).slice(0, MAX_TAGS); render(); },
+    };
   } else if (box) {
     box.classList.add("d-none");
   }
@@ -90,4 +96,66 @@
       checkbox.closest(".jh-image-tile").classList.toggle("is-removed", checkbox.checked);
     });
   });
+
+  /* ---------- 4. "Write description & tags with AI" (Module 3, Figma SA-01..04) ---------- */
+  const writer = document.getElementById("ai-writer");
+  if (writer) {
+    const form = writer.closest("form");
+    const description = form.querySelector('[name="description"]');
+    const generate = document.getElementById("ai-generate");
+    const show = (id, visible) => document.getElementById(id).classList.toggle("d-none", !visible);
+    let before = null;           // what the seller had before the draft, for "Discard draft"
+
+    async function runAI() {
+      // SA-02: generating
+      show("ai-error", false); show("ai-ready", false); show("ai-start", true);
+      generate.disabled = true;
+      generate.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Generating…';
+      document.getElementById("ai-hint").textContent = "Gemini is writing a draft from your specs (a few seconds).";
+      description.classList.add("jh-loading");
+
+      try {
+        const response = await fetch(writer.dataset.url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json",
+                     "X-CSRFToken": form.querySelector('[name="csrf_token"]').value },
+          body: JSON.stringify({
+            name: form.querySelector('[name="name"]').value,
+            category_id: form.querySelector('[name="category_id"]').value,
+            specs: document.getElementById("ai-specs").value,
+          }),
+        });
+        const data = await response.json();
+        if (!data.ok) throw new Error(data.error);
+
+        // SA-03: draft ready - fill the description and tags, keep the old ones for "Discard"
+        if (before === null) before = { text: description.value, tags: window.JhaakTags ? window.JhaakTags.get() : [] };
+        description.value = data.description;
+        if (window.JhaakTags) window.JhaakTags.set(data.tags);
+        show("ai-start", false); show("ai-ready", true); show("ai-draft-badge", true);
+      } catch (error) {
+        // SA-04: failed
+        document.getElementById("ai-error-text").textContent = error.message || "Something went wrong";
+        show("ai-error", true);
+      } finally {
+        generate.disabled = false;
+        generate.innerHTML = '<i class="bi bi-stars me-1"></i> Generate with AI';
+        description.classList.remove("jh-loading");
+      }
+    }
+
+    generate.addEventListener("click", runAI);
+    document.getElementById("ai-regenerate").addEventListener("click", runAI);
+    document.getElementById("ai-retry").addEventListener("click", runAI);
+    document.getElementById("ai-discard").addEventListener("click", () => {
+      if (before) {
+        description.value = before.text;
+        if (window.JhaakTags) window.JhaakTags.set(before.tags);
+        before = null;
+      }
+      show("ai-ready", false); show("ai-draft-badge", false); show("ai-start", true);
+    });
+    // once the seller edits the draft, it counts as reviewed
+    description.addEventListener("input", () => show("ai-draft-badge", false));
+  }
 })();
