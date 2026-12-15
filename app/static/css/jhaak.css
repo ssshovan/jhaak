@@ -533,5 +533,17 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 { color: var(--jh-ink); }
 .jh-note-info    { background: var(--jh-primary-soft); color: var(--jh-primary); }
 .jh-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--jh-primary); margin-left: 6px; }
 
-/* ---------- 19. Footer ---------- */
+/* ---------- 19. Gemini AI search (Module 3) ---------- */
+.jh-ai-icon { color: var(--jh-ai); font-size: 20px; }
+.jh-badge-ai { background: var(--jh-ai-soft); color: var(--jh-ai); }
+.jh-ai-loading {
+  display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 12px 14px;
+  background: var(--jh-ai-soft); border-radius: var(--jh-radius-md); color: var(--jh-body); font-size: 14px;
+}
+.jh-ai-loading .spinner-border { color: var(--jh-ai); }
+.jh-alert-ai { background: var(--jh-ai-soft); border-color: #DDD6FE; }
+.jh-alert-ai .bi { color: var(--jh-ai); }
+.jh-segmented a { cursor: pointer; }
+
+/* ---------- 20. Footer ---------- */
 .jh-footer { background: var(--jh-surface); border-top: 1px solid var(--jh-border); color: var(--jh-muted); font-size: 13px; }
