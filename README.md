@@ -122,6 +122,25 @@ How it works: the buyer's sentence goes to `/catalog/ai` → Gemini returns **on
 | change how long we wait for Gemini | `timeout=` in `ask_gemini()` |
 | use another Gemini model | `GEMINI_MODEL` in `.env` |
 
+### Gemini product writer for sellers (Module 3 – Shovan)
+
+On Add/Edit product the seller lists key specs → "Generate with AI" → the page calls `POST /seller/products/ai-draft` (JSON) → Gemini writes a description + tags → they fill the form for the seller to review. Nothing is saved until "Save product"; price and stock are never sent to Gemini.
+
+| I want to... | Change this |
+|---|---|
+| change how the description is written (length, tone) | the `prompt` in `write_product()` in `app/services/gemini_service.py` |
+| change what the page does with the draft | part 4 of `app/static/js/product_form.js` |
+| change the AI card | the "Write description & tags with AI" section of `templates/seller_products/form.html` |
+
+### Deal result alerts (Module 3 – Shovan)
+
+When a deal closes, call **`notification_service.notify_deal_result(deal)`** right after setting `deal.status` to `"successful"` or `"failed"` (e.g. in the scheduled closing job or the admin "Close now"). Every buyer gets "Deal successful" (final tier price + refund of the difference) or "Deal failed — full refund started", in-app and on Telegram.
+For a demo: `flask --app run.py send-deal-result <deal_id>` sends them for a deal that is already closed.
+
+| I want to... | Change this |
+|---|---|
+| change the result wording | `result_text()` in `app/services/notification_service.py` |
+
 ## Team workflow
 
 - Never work on `main`. Create a branch per Jira task: `feature/SCRUM-12-transaction-ledger`
