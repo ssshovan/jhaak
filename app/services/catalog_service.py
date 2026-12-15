@@ -10,7 +10,7 @@ so a search can be bookmarked or shared.
 """
 from decimal import Decimal, InvalidOperation
 
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 
 from app.models.deal import Deal
 from app.models.product import Category, Product
@@ -50,6 +50,7 @@ def read_filters(args):
     filters = {
         "q": " ".join(args.get("q", "").split())[:100],
         "category": [slug for slug in args.getlist("category") if slug],
+        "tag": [tag for tag in args.getlist("tag") if tag],          # search tags, e.g. ["camera"]
         "min_price": parse_price(args.get("min_price"), "Min price", errors),
         "max_price": parse_price(args.get("max_price"), "Max price", errors),
         "in_stock": args.get("in_stock") == "1",
@@ -64,7 +65,7 @@ def read_filters(args):
 
 
 def has_filters(filters):
-    return bool(filters["q"] or filters["category"] or filters["min_price"] is not None
+    return bool(filters["q"] or filters["category"] or filters["tag"] or filters["min_price"] is not None
                 or filters["max_price"] is not None or filters["in_stock"] or filters["deals_only"])
 
 
@@ -82,6 +83,8 @@ def filters_to_args(filters):
         args["q"] = filters["q"]
     if filters["category"]:
         args["category"] = filters["category"]
+    if filters["tag"]:
+        args["tag"] = filters["tag"]
     if filters["min_price"] is not None:
         args["min_price"] = price_text(filters["min_price"])
     if filters["max_price"] is not None:
@@ -100,6 +103,8 @@ def remove_filter(filters, name, value=None):
     smaller = dict(filters)
     if name == "category":
         smaller["category"] = [slug for slug in filters["category"] if slug != value]
+    elif name == "tag":
+        smaller["tag"] = [tag for tag in filters["tag"] if tag != value]
     elif name == "q":
         smaller["q"] = ""
     elif name in ("in_stock", "deals_only"):
@@ -116,6 +121,8 @@ def filter_chips(filters, category_names):
         chips.append((f"“{filters['q']}”", remove_filter(filters, "q")))
     for slug in filters["category"]:
         chips.append((f"Category: {category_names.get(slug, slug)}", remove_filter(filters, "category", slug)))
+    for tag in filters["tag"]:
+        chips.append((f"Tag: {tag}", remove_filter(filters, "tag", tag)))
     if filters["min_price"] is not None:
         chips.append((f"Min price: ৳{filters['min_price']:,.0f}", remove_filter(filters, "min_price")))
     if filters["max_price"] is not None:
@@ -143,6 +150,9 @@ def build_query(filters):
         ))
     if filters["category"]:
         query = query.filter(Category.slug.in_(filters["category"]))
+    for tag in filters["tag"]:
+        # tags are stored like "camera,battery": wrap in commas so "cam" doesn't match "camera"
+        query = query.filter(func.concat(",", Product.tags, ",").like(f"%,{tag},%"))
     if filters["min_price"] is not None:
         query = query.filter(Product.price >= filters["min_price"])
     if filters["max_price"] is not None:

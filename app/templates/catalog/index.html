@@ -9,39 +9,94 @@
 {% from "partials/_pagination.html" import pagination with context %}
 {% block title %}Catalog{% endblock %}
 
+
 {% block content %}
-{{ page_header("Find products", [("Home", url_for('main.index')), ("Catalog", None)]) }}
+{{ page_header("Find products and group deals", [("Home", url_for('main.index')), ("Catalog", None)]) }}
+
+{# ---------- search card: "Ask Jhaak AI" + "Keyword search" (Figma AI-01, AI-02, AI-03, AI-05) ---------- #}
+{# The keyword box belongs to #catalog-form (form="catalog-form"), so it is sent together with the sidebar filters. #}
+{% set ai_tab = ai or not filters.q %}
+<section class="jh-card jh-search-card mb-4"><div class="jh-card-body">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-stars jh-ai-icon"></i>
+      <h2 class="jh-h3 mb-0">Ask Jhaak AI</h2>
+      {% if ai_ready %}<span class="jh-badge jh-badge-ai">● Gemini</span>
+      {% else %}<span class="jh-badge jh-badge-neutral">● AI search offline</span>{% endif %}
+    </div>
+    <div class="jh-segmented" role="tablist">
+      <a href="#" class="{{ 'active' if ai_tab }}" data-bs-toggle="tab" data-bs-target="#ai-pane" role="tab">AI search</a>
+      <a href="#" class="{{ 'active' if not ai_tab }}" data-bs-toggle="tab" data-bs-target="#keyword-pane" role="tab">Keyword search</a>
+    </div>
+  </div>
+
+  <div class="tab-content">
+    {# --- AI search: sends the sentence to /catalog/ai --- #}
+    <div class="tab-pane fade {{ 'show active' if ai_tab }}" id="ai-pane" role="tabpanel">
+      <form method="get" action="{{ url_for('catalog.ai_search') }}" id="ai-form" class="d-flex flex-column flex-sm-row gap-2">
+        <input type="search" name="q" value="{{ ai.ai_q or '' }}" class="form-control form-control-lg" required maxlength="200"
+               placeholder="Describe what you want, e.g. phone under 30k with good camera" aria-label="Ask Jhaak AI">
+        <button class="btn btn-ai px-4 text-nowrap" type="submit" id="ai-button"><i class="bi bi-search me-1"></i> Search</button>
+      </form>
+      {# AI-02 loading state, shown by the small script at the bottom while Gemini works #}
+      <div id="ai-loading" class="jh-ai-loading d-none">
+        <span class="spinner-border spinner-border-sm"></span>
+        Gemini is turning your request into filters… this usually takes 1–3 seconds.
+      </div>
+      {% if not ai %}
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+          <span class="jh-caption">Try:</span>
+          {% for example in ai_examples %}
+            <a class="jh-chip jh-chip-suggestion" href="{{ url_for('catalog.ai_search', q=example) }}">{{ example }}</a>
+          {% endfor %}
+        </div>
+        <div class="jh-caption mt-2"><i class="bi bi-info-circle me-1"></i>Gemini turns your words into filters.
+          Results only show real products and deals listed on Jhaak.</div>
+      {% endif %}
+    </div>
+
+    {# --- Keyword search: the normal search box --- #}
+    <div class="tab-pane fade {{ 'show active' if not ai_tab }}" id="keyword-pane" role="tabpanel">
+      <div class="d-flex flex-column flex-sm-row gap-2">
+        <input type="search" name="q" form="catalog-form" value="{{ filters.q }}" class="form-control form-control-lg"
+               placeholder="Search by name, feature or tag, e.g. wireless earbuds" aria-label="Search products">
+        <button class="btn btn-primary px-4 text-nowrap" type="submit" form="catalog-form"><i class="bi bi-search me-1"></i> Search</button>
+      </div>
+    </div>
+  </div>
+
+  {# AI-05: Gemini failed, so the keyword rules did the job #}
+  {% if ai.ai_by == "keywords" %}
+    <div class="jh-alert jh-alert-danger mt-3">
+      <i class="bi bi-exclamation-triangle"></i>
+      <div class="flex-grow-1"><strong>AI search is unavailable right now.</strong>
+        {{ ai.ai_error or "Gemini didn't answer" }}, so we used simple keyword rules instead. Check the filters below.</div>
+      <a class="btn btn-outline-secondary btn-sm text-nowrap" href="{{ url_for('catalog.ai_search', q=ai.ai_q) }}">
+        <i class="bi bi-arrow-repeat me-1"></i>Try AI again</a>
+    </div>
+  {% endif %}
+
+  {% if chips %}
+    <div class="jh-caption mt-3 mb-2">
+      {% if ai.ai_by == "gemini" %}Gemini understood your request as these filters. Remove any you don't want:
+      {% elif ai %}We understood your request as these filters:
+      {% else %}Showing results for:{% endif %}
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      {% for label, chip_args in chips %}
+        <a class="jh-chip jh-chip-filter" href="{{ url_for('catalog.index', **chip_args) }}"
+           title="Remove this filter">{{ label }} <i class="bi bi-x"></i></a>
+      {% endfor %}
+      <a class="btn btn-link btn-sm" href="{{ url_for('catalog.index') }}">Clear all</a>
+    </div>
+  {% endif %}
+
+  {% for message in errors %}
+    <div class="text-danger jh-small mt-2"><i class="bi bi-exclamation-circle me-1"></i>{{ message }}</div>
+  {% endfor %}
+</div></section>
 
 <form method="get" action="{{ url_for('catalog.index') }}" id="catalog-form">
-
-  {# ---------- search card ---------- #}
-  <section class="jh-card jh-search-card mb-4"><div class="jh-card-body">
-    <div class="d-flex align-items-center gap-2 mb-3">
-      <i class="bi bi-search text-primary"></i>
-      <h2 class="jh-h3 mb-0">Search products</h2>
-    </div>
-    <div class="d-flex flex-column flex-sm-row gap-2">
-      <input type="search" name="q" value="{{ filters.q }}" class="form-control form-control-lg"
-             placeholder="Search by name, feature or tag, e.g. wireless earbuds" aria-label="Search products">
-      <button class="btn btn-primary px-4 text-nowrap" type="submit"><i class="bi bi-search me-1"></i> Search</button>
-    </div>
-
-    {% if chips %}
-      <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
-        <span class="jh-caption me-1">Showing results for:</span>
-        {% for label, chip_args in chips %}
-          <a class="jh-chip jh-chip-filter" href="{{ url_for('catalog.index', **chip_args) }}"
-             title="Remove this filter">{{ label }} <i class="bi bi-x"></i></a>
-        {% endfor %}
-        <a class="btn btn-link btn-sm" href="{{ url_for('catalog.index') }}">Clear all</a>
-      </div>
-    {% endif %}
-
-    {% for message in errors %}
-      <div class="text-danger jh-small mt-2"><i class="bi bi-exclamation-circle me-1"></i>{{ message }}</div>
-    {% endfor %}
-  </div></section>
-
   <div class="row g-4">
     {# ---------- filters sidebar ---------- #}
     <aside class="col-lg-3">
@@ -107,6 +162,14 @@
           {% endfor %}
         </div>
         {{ pagination(results, args) }}
+        {% if ai.ai_by == "gemini" %}
+          {# AI-03: say plainly where the results came from #}
+          <div class="jh-alert jh-alert-ai mt-4">
+            <i class="bi bi-info-circle"></i>
+            <div><strong>How these results were found.</strong> Gemini only turned your words into the filters above.
+              The products, prices and deals come from Jhaak's live listings. Nothing here is generated.</div>
+          </div>
+        {% endif %}
       {% else %}
         <div class="jh-card"><div class="jh-empty">
           <span class="jh-empty-icon"><i class="bi bi-search"></i></span>
@@ -133,4 +196,16 @@
     </section>
   </div>
 </form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // AI-02: while Gemini works, show the loading line and lock the button
+  document.getElementById("ai-form").addEventListener("submit", () => {
+    const button = document.getElementById("ai-button");
+    button.disabled = true;
+    button.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Interpreting…';
+    document.getElementById("ai-loading").classList.remove("d-none");
+  });
+</script>
 {% endblock %}

@@ -108,6 +108,20 @@ How linking works: Connect → one-time link `t.me/<bot>?start=JHK...` → the b
 | change the Alert settings / Notifications pages | `app/routes/account.py`, `templates/account/` |
 | add a tab on Notifications | the `TABS` dict in `notification_service.py` |
 
+### Gemini AI search (Module 3 – Shovan)
+
+Setup: `GEMINI_API_KEY=...` (from https://aistudio.google.com/apikey) and `GEMINI_MODEL=gemini-3.5-flash-lite` in `.env`.
+
+How it works: the buyer's sentence goes to `/catalog/ai` → Gemini returns **only filters** (category, min/max price, tags) as JSON → every value is checked against our database → we redirect to the normal catalog with those filters. Products always come from our own `products` table, so Gemini can't invent anything. If Gemini is down, simple keyword rules do the same job.
+
+| I want to... | Change this |
+|---|---|
+| change what Gemini is asked | the `prompt` in `gemini_parse()` in `app/services/gemini_service.py` |
+| change the example questions | `AI_EXAMPLES` in `app/routes/catalog.py` |
+| teach the keyword fallback new words | `CATEGORY_WORDS` in `gemini_service.py` |
+| change how long we wait for Gemini | `timeout=` in `ask_gemini()` |
+| use another Gemini model | `GEMINI_MODEL` in `.env` |
+
 ## Team workflow
 
 - Never work on `main`. Create a branch per Jira task: `feature/SCRUM-12-transaction-ledger`
