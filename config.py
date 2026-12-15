@@ -38,3 +38,7 @@ class Config:
     # Telegram deal alerts (Module 3) – from @BotFather
     TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
     TELEGRAM_BOT_USERNAME = os.getenv("TELEGRAM_BOT_USERNAME", "JhaakDealsBot")
+
+    # Gemini AI (Module 3) – key from https://aistudio.google.com/apikey
+    GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+    GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
