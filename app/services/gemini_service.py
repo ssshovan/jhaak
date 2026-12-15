@@ -199,3 +199,41 @@ def interpret(query):
     if not understood_anything(filters):
         args["q"] = query          # nothing understood: search the words instead
     return args, used_ai, error
+
+
+# ---------- 4. product writer for sellers (SCRUM-40) ----------
+
+def write_product(name, category, specs, tags):
+    """
+    Gemini writes a draft description + search tags from the seller's own specs.
+    Returns (draft, error):  draft = {"description": "...", "tags": ["wireless", ...]}
+    Price and stock are never sent or changed. The seller reviews the draft before saving.
+    """
+    if not is_configured():
+        return None, "AI is not set up on this server (GEMINI_API_KEY is missing)"
+
+    prompt = f"""You write product descriptions for Jhaak, a group-buying shop in Bangladesh.
+Product name: "{name}"
+Category: "{category}"
+Seller's key specifications (one per line):
+{specs}
+
+Write:
+1. "description": 50 to 90 words, friendly and clear, using ONLY facts from the name and the specifications.
+   Do not invent features, numbers, prices, stock or delivery promises.
+2. "tags": 4 to 8 short lowercase search words buyers would type (for example "wireless", "camera", "battery").
+   Prefer words from this list when they fit: {json.dumps(tags)}
+Return ONLY JSON: {{"description": "...", "tags": ["..."]}}"""
+
+    try:
+        raw = ask_gemini(prompt)
+    except requests.Timeout:
+        return None, "The AI service didn't respond in time"
+    except (requests.RequestException, KeyError, IndexError, ValueError, TypeError):
+        return None, "The AI service could not be reached"
+
+    description = str(raw.get("description") or "").strip() if isinstance(raw, dict) else ""
+    draft_tags = raw.get("tags") if isinstance(raw, dict) and isinstance(raw.get("tags"), list) else []
+    if not description:
+        return None, "The AI returned an empty draft"
+    return {"description": description[:3000], "tags": [str(t) for t in draft_tags]}, None
