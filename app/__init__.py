@@ -66,8 +66,9 @@ def create_app(config_class=Config):
     register_filters(app)
 
     # Register CLI commands
-    from app.commands import create_admin
+    from app.commands import create_admin, send_deal_result
     app.cli.add_command(create_admin)
+    app.cli.add_command(send_deal_result)
 
     # Error pages
     @app.errorhandler(403)

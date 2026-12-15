@@ -158,6 +158,37 @@ def notify_deal_progress(deal):
         notify(participant.buyer, deal, "deal_progress", title, message)
 
 
+def result_text(deal, participant):
+    """Title + message for one buyer when a deal has closed (SCRUM-41)."""
+    name = deal.product.name
+    if deal.status == "successful":
+        refund = max(deal.starting_price - deal.current_price, 0)   # paid the starting price, owes the final tier price
+        title = "Deal successful"
+        message = (f"{name}: {deal.joined_count} buyers joined, so the {taka(deal.current_price)} tier was reached. "
+                   f"You pay {taka(deal.current_price)}.")
+        if refund:
+            message += f" The extra {taka(refund)} from your {taka(deal.starting_price)} payment is being refunded."
+        return "deal_success", title, message
+    title = "Deal failed — full refund started"
+    message = (f"{name}: only {deal.joined_count} of the {deal.min_group_size} buyers needed joined before the deadline. "
+               f"Your {taka(participant.amount_paid)} payment is being refunded in full.")
+    return "deal_failed", title, message
+
+
+def notify_deal_result(deal):
+    """
+    Call this right after a deal is closed (status set to "successful" or "failed"),
+    e.g. from the scheduled closing job or the admin "Close now" button.
+    Every buyer gets the result. Returns how many buyers were told.
+    """
+    if deal.status not in ("successful", "failed"):
+        return 0
+    for participant in deal.participants:
+        alert_type, title, message = result_text(deal, participant)
+        notify(participant.buyer, deal, alert_type, title, message)
+    return len(deal.participants)
+
+
 # ---------- 3. reading alerts ----------
 
 def unread_count(user):

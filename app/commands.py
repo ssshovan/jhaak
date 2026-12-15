@@ -25,3 +25,25 @@ def create_admin(name, email, password):
     db.session.add(admin)
     db.session.commit()
     click.echo(f"Admin {email} created.")
+
+
+@click.command("send-deal-result")
+@click.argument("deal_id", type=int)
+def send_deal_result(deal_id):
+    """
+    Send the "Deal successful" / "Deal failed" alert for a deal that is already closed.
+        flask --app run.py send-deal-result 5
+    (Normally the deal-closing job calls notification_service.notify_deal_result(deal) itself.)
+    """
+    from app.models.deal import Deal
+    from app.services.notification_service import notify_deal_result
+
+    deal = db.session.get(Deal, deal_id)
+    if deal is None:
+        click.echo(f"Deal {deal_id} not found.")
+        return
+    if deal.status not in ("successful", "failed"):
+        click.echo(f"Deal {deal_id} is '{deal.status}'. Close it first (successful or failed).")
+        return
+    count = notify_deal_result(deal)
+    click.echo(f"Deal {deal_id} ({deal.status}): {count} buyer(s) notified.")
