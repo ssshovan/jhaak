@@ -59,9 +59,49 @@
         {% for error in form.images.errors %}<div class="text-danger jh-small mt-1">{{ error }}</div>{% endfor %}
       </div></section>
 
+      {# ---------- Write description & tags with AI (Module 3, Figma SA-01..04) ---------- #}
+      {# Only helps fill the next card. The specs are not saved; nothing is published until Save. #}
+      <section class="jh-card jh-ai-card mb-4" id="ai-writer" data-url="{{ url_for('seller_products.ai_draft') }}"><div class="jh-card-body">
+        <div class="d-flex align-items-center gap-2 mb-3">
+          <i class="bi bi-stars jh-ai-icon"></i>
+          <h2 class="jh-h3 mb-0">Write description &amp; tags with AI</h2>
+          <span class="jh-badge jh-badge-ai">● Gemini</span>
+        </div>
+        <label class="form-label" for="ai-specs">Key specifications</label>
+        <textarea class="form-control" id="ai-specs" rows="4"
+                  placeholder="One fact per line, e.g.&#10;Bluetooth 5.4&#10;Up to 30 hours playback with case&#10;1-year official warranty"></textarea>
+        <div class="form-text">One spec per line works best. Gemini only uses what you write here plus the name and category.</div>
+
+        {# SA-01 / SA-02: button (shows "Generating…" while waiting) #}
+        <div class="d-flex flex-wrap align-items-center gap-3 mt-3" id="ai-start">
+          <button type="button" class="btn btn-ai" id="ai-generate"><i class="bi bi-stars me-1"></i> Generate with AI</button>
+          <span class="jh-caption" id="ai-hint">Creates a draft only. Nothing is saved until you click <strong>Save product</strong>.</span>
+        </div>
+        {# SA-03: draft ready #}
+        <div class="jh-alert jh-alert-ai mt-3 d-none" id="ai-ready">
+          <i class="bi bi-check-circle"></i>
+          <div class="flex-grow-1"><strong>Draft ready — please review it below.</strong>
+            Edit anything you like. It isn't saved yet and buyers can't see it.</div>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="ai-regenerate"><i class="bi bi-arrow-repeat me-1"></i>Regenerate</button>
+            <button type="button" class="btn btn-link btn-sm" id="ai-discard">Discard draft</button>
+          </div>
+        </div>
+        {# SA-04: failed #}
+        <div class="jh-alert jh-alert-danger mt-3 d-none" id="ai-error">
+          <i class="bi bi-exclamation-triangle"></i>
+          <div class="flex-grow-1"><strong>We couldn't generate a description.</strong>
+            <span id="ai-error-text"></span>. Your specs are kept: try again, or write the description and tags yourself below.</div>
+          <button type="button" class="btn btn-outline-secondary btn-sm text-nowrap" id="ai-retry"><i class="bi bi-arrow-repeat me-1"></i>Try again</button>
+        </div>
+      </div></section>
+
       {# ---------- Description & search tags ---------- #}
-      <section class="jh-card mb-4"><div class="jh-card-body">
-        <h2 class="jh-h3 mb-3">Description &amp; search tags</h2>
+      <section class="jh-card mb-4" id="description-card"><div class="jh-card-body">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="jh-h3 mb-0">Description &amp; search tags</h2>
+          <span class="jh-badge jh-badge-ai d-none" id="ai-draft-badge">● AI draft · not reviewed</span>
+        </div>
         {{ render_field(form.description, rows=6,
                         placeholder="What is it, key specs, warranty, what's in the box...") }}
 
@@ -95,6 +135,12 @@
           <li>Add tags buyers would search for, such as <em>camera</em> or <em>battery</em>.</li>
           <li>Use a clear first photo. It is the cover in the catalog.</li>
           <li><strong>Save as draft</strong> keeps the product hidden until you are ready.</li>
+        </ul>
+        <h2 class="jh-h3 mb-3 mt-4">Getting a good AI draft</h2>
+        <ul class="jh-tips">
+          <li>List facts, not marketing words. The AI writes the sentences.</li>
+          <li>Include warranty, battery and model numbers if you have them.</li>
+          <li>Always read the draft. Price and stock are never changed by the AI.</li>
         </ul>
       </div></div>
     </aside>

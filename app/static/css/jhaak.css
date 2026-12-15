@@ -545,5 +545,12 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 { color: var(--jh-ink); }
 .jh-alert-ai .bi { color: var(--jh-ai); }
 .jh-segmented a { cursor: pointer; }
 
-/* ---------- 20. Footer ---------- */
+/* AI product writer (seller, Figma SA-01..04) */
+.jh-ai-card { border-color: #DDD6FE; box-shadow: 0 0 0 4px var(--jh-ai-soft); }
+.jh-loading {
+  color: transparent !important; border-style: dashed;
+  background: repeating-linear-gradient(180deg, var(--jh-surface) 0 14px, var(--jh-surface-2) 14px 24px) !important;
+}
+
+/* ---------- 21. Footer ---------- */
 .jh-footer { background: var(--jh-surface); border-top: 1px solid var(--jh-border); color: var(--jh-muted); font-size: 13px; }
