@@ -8,5 +8,6 @@ from app.models.delivery import DeliverySelection  # noqa: F401
 from app.models.transaction import Transaction, TransactionType, EscrowStatus  # noqa: F401
 from app.models.deal import Deal, DealParticipant, DealTier  # noqa: F401
 from app.models.order import Order  # noqa: F401
+from app.models.order_message import OrderMessage  # noqa: F401
 from app.models.pending_checkout import PendingCheckout  # noqa: F401
 from app.models.notification import Notification, TelegramLink  # noqa: F401

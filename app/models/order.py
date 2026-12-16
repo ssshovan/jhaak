@@ -1,4 +1,5 @@
-"""Order tracking for paid group-deal purchases."""
+
+"""Order tracking and buyer-seller conversations."""
 
 from datetime import date, datetime
 
@@ -9,6 +10,7 @@ class Order(db.Model):
     __tablename__ = "orders"
 
     STATUSES = ("Confirmed", "Packed", "Shipped", "Delivered")
+    CONVERSATION_STATUSES = ("open", "closed")
 
     id = db.Column(db.Integer, primary_key=True)
 
@@ -32,7 +34,6 @@ class Order(db.Model):
     delivery_address = db.Column(db.String(500), nullable=False)
     delivery_charge = db.Column(db.Numeric(10, 2), nullable=False)
 
-    # Seller manually sets this date.
     expected_delivery_date = db.Column(db.Date, nullable=True)
 
     status = db.Column(
@@ -43,8 +44,23 @@ class Order(db.Model):
     )
 
     buyer_confirmed_at = db.Column(db.DateTime, nullable=True)
+
+    # Original complaint fields retained for backward compatibility.
     problem_report = db.Column(db.Text, nullable=True)
     problem_reported_at = db.Column(db.DateTime, nullable=True)
+
+    # Buyer-seller conversation fields.
+    conversation_status = db.Column(
+        db.String(20),
+        nullable=False,
+        default="open",
+        server_default="open"
+    )
+
+    conversation_closed_at = db.Column(
+        db.DateTime,
+        nullable=True
+    )
 
     created_at = db.Column(
         db.DateTime,
@@ -84,12 +100,15 @@ class Order(db.Model):
 
     @property
     def is_late(self):
-        """An order is late if its expected date has passed and it is not delivered."""
         return (
             self.expected_delivery_date is not None
             and self.expected_delivery_date < date.today()
             and self.status != "Delivered"
         )
+
+    @property
+    def is_conversation_open(self):
+        return self.conversation_status == "open"
 
     def __repr__(self):
         return (
