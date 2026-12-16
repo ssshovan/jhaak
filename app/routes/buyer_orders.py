@@ -1,6 +1,15 @@
-"""Buyer order tracking and receipt confirmation routes."""
+"""Buyer order tracking and conversation routes."""
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import (
+    Blueprint,
+    abort,
+    flash,
+    redirect,
+    render_template,
+    request,
+    url_for,
+)
+
 from flask_login import current_user
 
 from app.models.order import Order
@@ -15,12 +24,22 @@ buyer_orders_bp = Blueprint(
 )
 
 
+# ==========================================
+# BUYER ORDER LIST
+# ==========================================
+
 @buyer_orders_bp.route("/", methods=["GET"])
 @role_required("buyer")
 def index():
-    orders = order_service.get_buyer_orders(current_user.id)
+
+    orders = order_service.get_buyer_orders(
+        current_user.id
+    )
+
     late_order_ids = {
-        order.id for order in orders if order_service.is_order_late(order)
+        order.id
+        for order in orders
+        if order_service.is_order_late(order)
     }
 
     return render_template(
@@ -30,10 +49,19 @@ def index():
     )
 
 
+# ==========================================
+# BUYER ORDER DETAILS
+# ==========================================
+
 @buyer_orders_bp.route("/<int:order_id>", methods=["GET"])
 @role_required("buyer")
 def detail(order_id):
-    order = order_service.get_buyer_order(order_id, current_user.id)
+
+    order = order_service.get_buyer_order(
+        order_id,
+        current_user.id
+    )
+
     if order is None:
         abort(404)
 
@@ -42,39 +70,97 @@ def detail(order_id):
         order=order,
         statuses=Order.STATUSES,
         is_late=order_service.is_order_late(order),
+        conversation_messages=order_service.get_conversation_messages(order),
     )
 
 
-@buyer_orders_bp.route("/<int:order_id>/confirm", methods=["POST"])
+# ==========================================
+# BUYER CONFIRMS RECEIPT
+# ==========================================
+
+@buyer_orders_bp.route(
+    "/<int:order_id>/confirm",
+    methods=["POST"]
+)
 @role_required("buyer")
 def confirm_received(order_id):
-    order = order_service.get_buyer_order(order_id, current_user.id)
+
+    order = order_service.get_buyer_order(
+        order_id,
+        current_user.id
+    )
+
     if order is None:
         abort(404)
 
     try:
+
         order_service.confirm_received(order)
+
     except ValueError as exc:
+
         flash(str(exc), "warning")
+
     else:
-        flash("You confirmed that the order was received.", "success")
 
-    return redirect(url_for("buyer_orders.detail", order_id=order.id))
+        flash(
+            "You confirmed that the order was received.",
+            "success"
+        )
+
+    return redirect(
+        url_for(
+            "buyer_orders.detail",
+            order_id=order.id
+        )
+    )
 
 
-@buyer_orders_bp.route("/<int:order_id>/problem", methods=["POST"])
+# ==========================================
+# BUYER SENDS MESSAGE / REPORTS PROBLEM
+# ==========================================
+
+@buyer_orders_bp.route(
+    "/<int:order_id>/problem",
+    methods=["POST"]
+)
 @role_required("buyer")
 def report_problem(order_id):
-    order = order_service.get_buyer_order(order_id, current_user.id)
+
+    order = order_service.get_buyer_order(
+        order_id,
+        current_user.id
+    )
+
     if order is None:
         abort(404)
 
-    message = request.form.get("problem_report", "")
-    try:
-        order_service.report_problem(order, message)
-    except ValueError as exc:
-        flash(str(exc), "warning")
-    else:
-        flash("Your problem report was submitted to the seller.", "success")
+    message = request.form.get(
+        "problem_report",
+        ""
+    )
 
-    return redirect(url_for("buyer_orders.detail", order_id=order.id))
+    try:
+
+        order_service.report_problem(
+            order,
+            message
+        )
+
+    except ValueError as exc:
+
+        flash(str(exc), "warning")
+
+    else:
+
+        flash(
+            "Your message was sent to the seller.",
+            "success"
+        )
+
+    return redirect(
+        url_for(
+            "buyer_orders.detail",
+            order_id=order.id
+        )
+    )
