@@ -12,6 +12,13 @@ from app.models.deal import Deal, DealTier
 from app.models.product import Product
 from app.utils.timezone import bd_to_utc, utc_now
 
+from decimal import Decimal
+import uuid
+
+from app.models.transaction import EscrowStatus, Transaction, TransactionType
+from app.services import stripe_service
+from app.services import notification_service, stripe_service
+
 MAX_TIERS = 3
 MIN_GROUP_SIZE = 2
 MIN_DEADLINE_HOURS = 1        # deadline must be at least 1 hour away
@@ -151,3 +158,112 @@ def can_cancel(deal):
 def cancel_deal(deal):
     deal.status = "cancelled"
     db.session.commit()
+
+# ---------- closing a deal (scheduled job & admin "Close now") ----------
+
+def _generate_refund_ref() -> str:
+    return f"RFD-{uuid.uuid4().hex[:12].upper()}"
+
+
+def close_deal(deal: Deal, *, forced: bool = False) -> dict:
+    """
+    Close an open deal:
+      - If joined_count >= min_group_size: status -> "successful".
+        Refund each buyer (starting_price - current_price), keeping the delivery charge intact.
+      - Otherwise: status -> "failed".
+        Refund each buyer their full amount_paid.
+    Returns a summary dict for logging / admin flash messages.
+    """
+    if deal.status != "open":
+        return {"deal_id": deal.id, "skipped": True, "reason": f"Already {deal.status}"}
+
+    is_successful = deal.joined_count >= deal.min_group_size
+    summary = {
+        "deal_id": deal.id,
+        "skipped": False,
+        "forced": forced,
+        "status": "successful" if is_successful else "failed",
+        "participants": deal.joined_count,
+        "refunded_count": 0,
+        "failed_refunds": [],
+    }
+
+    if is_successful:
+        final_price = Decimal(str(deal.current_price))
+        starting_price = Decimal(str(deal.starting_price))
+        excess_per_buyer = max(starting_price - final_price, Decimal("0.00"))
+        deal.status = "successful"
+    else:
+        excess_per_buyer = None  # full refund
+        deal.status = "failed"
+
+    for participant in deal.participants:
+        payment_tx = (
+            Transaction.query.get(participant.transaction_id)
+            if participant.transaction_id
+            else None
+        )
+        # Skip if already refunded (prevents double refunds on retries)
+        if payment_tx and payment_tx.escrow_status == EscrowStatus.REFUNDED:
+            continue
+
+        if is_successful:
+            refund_amount = excess_per_buyer
+            description = (
+                f"Tier price difference refund for Deal #{deal.id} "
+                f"(unlocked ৳{final_price:,.2f})"
+            )
+        else:
+            refund_amount = Decimal(str(participant.amount_paid))
+            description = f"Full refund — Deal #{deal.id} did not reach minimum group size"
+
+        if refund_amount <= Decimal("0.00"):
+            continue
+
+        try:
+            stripe_refund_id = None
+            if payment_tx and payment_tx.gateway_tran_id:
+                refund_obj = stripe_service.refund_payment(
+                    payment_tx.gateway_tran_id,
+                    amount_bdt=refund_amount,
+                )
+                stripe_refund_id = refund_obj.id
+
+            # Record the REFUND row in the transaction ledger
+            refund_tx = Transaction(
+                reference_code=_generate_refund_ref(),
+                user_id=participant.buyer_id,
+                deal_id=deal.id,
+                transaction_type=TransactionType.REFUND,
+                amount=refund_amount,
+                currency=payment_tx.currency if payment_tx else "BDT",
+                escrow_status=None,
+                gateway_tran_id=stripe_refund_id,
+                description=description,
+            )
+            db.session.add(refund_tx)
+
+            # On a failed deal, mark the buyer's original PAYMENT as Refunded
+            # On a successful deal, keep it Held until delivery is confirmed
+            if not is_successful and payment_tx:
+                payment_tx.escrow_status = EscrowStatus.REFUNDED
+
+            summary["refunded_count"] += 1
+        except Exception as exc:
+            summary["failed_refunds"].append(
+                {"participant_id": participant.id, "buyer_id": participant.buyer_id, "error": str(exc)}
+            )
+
+    db.session.commit()
+    notification_service.notify_deal_result(deal)
+    return summary
+
+
+def close_expired_deals() -> list[dict]:
+    """Find all open deals whose deadline has passed and close them."""
+    expired_deals = (
+        Deal.query
+        .filter(Deal.status == "open", Deal.deadline <= utc_now())
+        .all()
+    )
+    return [close_deal(deal, forced=False) for deal in expired_deals]
