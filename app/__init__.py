@@ -1,3 +1,4 @@
+import os
 
 from flask import Flask, flash, redirect, render_template, request, url_for
 
@@ -36,6 +37,7 @@ def create_app(config_class=Config):
     from app.routes.payments import payments_bp
     from app.routes.orders import orders_bp
     from app.routes.buyer_orders import buyer_orders_bp
+    from app.routes.admin import admin_bp
 
     # Register blueprints
     app.register_blueprint(main_bp)
@@ -48,6 +50,10 @@ def create_app(config_class=Config):
     app.register_blueprint(seller_deals_bp)
     app.register_blueprint(deals_bp)
     app.register_blueprint(account_bp)
+    app.register_blueprint(payments_bp)
+    app.register_blueprint(orders_bp)
+    app.register_blueprint(buyer_orders_bp)
+    app.register_blueprint(admin_bp)
 
     # unread alert count for the bell in the navbar, on every page
     @app.context_processor
@@ -57,9 +63,6 @@ def create_app(config_class=Config):
         if current_user.is_authenticated:
             return {"unread_alerts": unread_count(current_user)}
         return {"unread_alerts": 0}
-    app.register_blueprint(payments_bp)
-    app.register_blueprint(orders_bp)
-    app.register_blueprint(buyer_orders_bp)
 
     # Register template filters
     from app.utils.filters import register_filters
@@ -88,5 +91,11 @@ def create_app(config_class=Config):
         return redirect(
             request.referrer or url_for("main.index")
         )
+
+    # Start background scheduler for auto-closing expired deals
+    from app.scheduler import init_scheduler
+    if not app.config.get("TESTING"):
+        if not app.debug or os.environ.get("WERKZEUG_RUN_MAIN") == "true":
+            init_scheduler(app)
 
     return app

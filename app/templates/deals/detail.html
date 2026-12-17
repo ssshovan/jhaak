@@ -118,6 +118,19 @@
       {% endif %}
 
       {% include "deals/_join_button.html" %}
+
+      {% if current_user.is_authenticated and current_user.is_admin and deal.status == "open" %}
+        <div class="border-top mt-3 pt-3">
+          <div class="jh-overline mb-2">Admin controls</div>
+          <form method="POST" action="{{ url_for('admin.close_deal_now', deal_id=deal.id) }}"
+                onsubmit="return confirm('Close Deal #{{ deal.id }} now and process refunds?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-outline-danger btn-sm w-100">
+              <i class="bi bi-stop-circle me-1"></i>Close now
+            </button>
+          </form>
+        </div>
+      {% endif %}
     </div></div>
 
     {# ---------- tier ladder ---------- #}

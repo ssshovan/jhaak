@@ -63,3 +63,32 @@ def retrieve_session(session_id: str):
     """Retrieve a Checkout Session directly from Stripe to verify payment status."""
     _configure_stripe()
     return stripe.checkout.Session.retrieve(session_id)
+
+def refund_payment(gateway_tran_id: str, amount_bdt: Decimal | None = None):
+    """
+    Issue a full or partial refund through Stripe (Test Mode).
+    gateway_tran_id can be a PaymentIntent ('pi_...') or Checkout Session ('cs_...').
+    If amount_bdt is None, Stripe refunds the full remaining amount.
+    """
+    _configure_stripe()
+
+    if not gateway_tran_id:
+        raise ValueError("Missing Stripe transaction ID for refund.")
+
+    if gateway_tran_id.startswith("cs_"):
+        session = stripe.checkout.Session.retrieve(gateway_tran_id)
+        payment_intent_id = session.payment_intent
+    else:
+        payment_intent_id = gateway_tran_id
+
+    if not payment_intent_id:
+        raise RuntimeError(f"Could not resolve a PaymentIntent from '{gateway_tran_id}'.")
+
+    params = {"payment_intent": payment_intent_id}
+    if amount_bdt is not None:
+        paisa = int((Decimal(str(amount_bdt)) * 100).to_integral_value())
+        if paisa <= 0:
+            raise ValueError("Refund amount must be greater than zero.")
+        params["amount"] = paisa
+
+    return stripe.Refund.create(**params)
