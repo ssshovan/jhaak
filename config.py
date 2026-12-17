@@ -25,7 +25,7 @@ class Config:
     # Uploads
     MAX_CONTENT_LENGTH = 8 * 1024 * 1024
 
-    # SSLCommerz Sandbox
+    # SSLCommerz Sandbox (Existing Configuration)
     SSLCZ_STORE_ID = os.getenv("SSLCZ_STORE_ID")
     SSLCZ_STORE_PASSWD = os.getenv("SSLCZ_STORE_PASSWD")
 
@@ -35,10 +35,21 @@ class Config:
         .lower() in {"1", "true", "yes", "on"}
     )
 
-    # Telegram deal alerts (Module 3) – from @BotFather
-    TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
-    TELEGRAM_BOT_USERNAME = os.getenv("TELEGRAM_BOT_USERNAME", "JhaakDealsBot")
+    # Stripe Checkout (Test Mode)
+    STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY")
+    STRIPE_PUBLISHABLE_KEY = os.getenv("STRIPE_PUBLISHABLE_KEY")
+    STRIPE_WEBHOOK_SECRET = os.getenv("STRIPE_WEBHOOK_SECRET")
 
-    # Gemini AI (Module 3) – key from https://aistudio.google.com/apikey
+    # Telegram Deal Alerts (Module 3)
+    TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
+    TELEGRAM_BOT_USERNAME = os.getenv(
+        "TELEGRAM_BOT_USERNAME",
+        "JhaakDealsBot"
+    )
+
+    # Gemini AI (Module 3)
     GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-    GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+    GEMINI_MODEL = os.getenv(
+        "GEMINI_MODEL",
+        "gemini-3.5-flash-lite"
+    )

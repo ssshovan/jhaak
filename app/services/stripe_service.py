@@ -1,13 +1,19 @@
+
 """Stripe Checkout session creation and payment verification (Test Mode)."""
+
 from decimal import Decimal
+
 import stripe
 from flask import current_app
 
 
 def _configure_stripe() -> None:
+    """Load the Stripe secret key from Flask configuration."""
     secret_key = current_app.config.get("STRIPE_SECRET_KEY")
+
     if not secret_key:
         raise RuntimeError("STRIPE_SECRET_KEY is missing in .env.")
+
     stripe.api_key = secret_key
 
 
@@ -17,14 +23,18 @@ def create_deal_checkout_session(
     buyer,
     selection,
     total_amount: Decimal,
+    checkout_token: str,
     success_url: str,
     cancel_url: str,
 ):
-    """Create a Stripe-hosted Checkout Session and return the session object."""
+    """Create a Stripe-hosted Checkout Session."""
+
     _configure_stripe()
 
-    # Stripe expects amounts in the currency's minor unit (paisa for BDT)
-    unit_amount_paisa = int((Decimal(str(total_amount)) * 100).to_integral_value())
+    # Convert BDT to paisa (minor currency unit).
+    unit_amount_paisa = int(
+        (Decimal(str(total_amount)) * 100).to_integral_value()
+    )
 
     delivery_label = (
         "Pickup Point"
@@ -52,24 +62,33 @@ def create_deal_checkout_session(
             "deal_id": str(deal.id),
             "buyer_id": str(buyer.id),
             "expected_amount": f"{Decimal(str(total_amount)):.2f}",
+            "checkout_token": checkout_token,
         },
         success_url=success_url,
         cancel_url=cancel_url,
     )
+
     return session
 
 
 def retrieve_session(session_id: str):
-    """Retrieve a Checkout Session directly from Stripe to verify payment status."""
+    """Retrieve a Checkout Session to verify payment status."""
+
     _configure_stripe()
+
     return stripe.checkout.Session.retrieve(session_id)
 
-def refund_payment(gateway_tran_id: str, amount_bdt: Decimal | None = None):
+
+def refund_payment(
+    gateway_tran_id: str,
+    amount_bdt: Decimal | None = None
+):
     """
-    Issue a full or partial refund through Stripe (Test Mode).
-    gateway_tran_id can be a PaymentIntent ('pi_...') or Checkout Session ('cs_...').
-    If amount_bdt is None, Stripe refunds the full remaining amount.
+    Issue a full or partial Stripe refund.
+
+    Accepts a PaymentIntent ID or Checkout Session ID.
     """
+
     _configure_stripe()
 
     if not gateway_tran_id:
@@ -82,13 +101,20 @@ def refund_payment(gateway_tran_id: str, amount_bdt: Decimal | None = None):
         payment_intent_id = gateway_tran_id
 
     if not payment_intent_id:
-        raise RuntimeError(f"Could not resolve a PaymentIntent from '{gateway_tran_id}'.")
+        raise RuntimeError(
+            f"Could not resolve a PaymentIntent from '{gateway_tran_id}'."
+        )
 
     params = {"payment_intent": payment_intent_id}
+
     if amount_bdt is not None:
-        paisa = int((Decimal(str(amount_bdt)) * 100).to_integral_value())
+        paisa = int(
+            (Decimal(str(amount_bdt)) * 100).to_integral_value()
+        )
+
         if paisa <= 0:
             raise ValueError("Refund amount must be greater than zero.")
+
         params["amount"] = paisa
 
     return stripe.Refund.create(**params)
