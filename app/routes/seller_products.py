@@ -5,7 +5,7 @@ from flask_login import current_user
 from app.extensions import db
 from app.forms.product_forms import ProductForm
 from app.models.product import Product
-from app.services import gemini_service, product_service
+from app.services import gemini_service, product_service, review_service
 from app.services.image_service import MAX_IMAGES_PER_PRODUCT
 from app.utils.decorators import role_required
 
@@ -35,7 +35,16 @@ def index():
         "draft": current_user.products.filter_by(status="draft").count(),
         "out_of_stock": current_user.products.filter(Product.stock == 0).count(),
     }
-    return render_template("seller_products/index.html", products=products, counts=counts, status=status)
+    return render_template(
+        "seller_products/index.html",
+        products=products,
+        counts=counts,
+        status=status,
+        seller_review_name=current_user.name,
+        seller_review_overview=review_service.get_seller_review_overview(
+            current_user.id
+        ),
+    )
 
 
 @seller_products_bp.route("/new", methods=["GET", "POST"])

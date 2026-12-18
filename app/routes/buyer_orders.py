@@ -1,8 +1,10 @@
-"""Buyer order tracking and conversation routes."""
+
+"""Buyer order tracking, conversations and seller reviews."""
 
 from flask import (
     Blueprint,
     abort,
+    current_app,
     flash,
     redirect,
     render_template,
@@ -11,9 +13,11 @@ from flask import (
 )
 
 from flask_login import current_user
+from sqlalchemy.exc import SQLAlchemyError
 
+from app.extensions import db
 from app.models.order import Order
-from app.services import order_service
+from app.services import order_service, review_service
 from app.utils.decorators import role_required
 
 
@@ -59,7 +63,7 @@ def detail(order_id):
 
     order = order_service.get_buyer_order(
         order_id,
-        current_user.id
+        current_user.id,
     )
 
     if order is None:
@@ -70,7 +74,15 @@ def detail(order_id):
         order=order,
         statuses=Order.STATUSES,
         is_late=order_service.is_order_late(order),
-        conversation_messages=order_service.get_conversation_messages(order),
+        conversation_messages=(
+            order_service.get_conversation_messages(order)
+        ),
+        seller_review=(
+            review_service.get_order_review(order.id)
+        ),
+        can_review=(
+            review_service.can_review(order, current_user.id)
+        ),
     )
 
 
@@ -87,7 +99,7 @@ def confirm_received(order_id):
 
     order = order_service.get_buyer_order(
         order_id,
-        current_user.id
+        current_user.id,
     )
 
     if order is None:
@@ -105,13 +117,13 @@ def confirm_received(order_id):
 
         flash(
             "You confirmed that the order was received.",
-            "success"
+            "success",
         )
 
     return redirect(
         url_for(
             "buyer_orders.detail",
-            order_id=order.id
+            order_id=order.id,
         )
     )
 
@@ -129,7 +141,7 @@ def report_problem(order_id):
 
     order = order_service.get_buyer_order(
         order_id,
-        current_user.id
+        current_user.id,
     )
 
     if order is None:
@@ -137,14 +149,14 @@ def report_problem(order_id):
 
     message = request.form.get(
         "problem_report",
-        ""
+        "",
     )
 
     try:
 
         order_service.report_problem(
             order,
-            message
+            message,
         )
 
     except ValueError as exc:
@@ -155,12 +167,76 @@ def report_problem(order_id):
 
         flash(
             "Your message was sent to the seller.",
-            "success"
+            "success",
         )
 
     return redirect(
         url_for(
             "buyer_orders.detail",
-            order_id=order.id
+            order_id=order.id,
+        )
+    )
+
+
+# ==========================================
+# SELLER RATING & REVIEW (SCRUM-42)
+# ==========================================
+
+@buyer_orders_bp.route(
+    "/<int:order_id>/review",
+    methods=["POST"]
+)
+@role_required("buyer")
+def submit_review(order_id):
+
+    order = order_service.get_buyer_order(
+        order_id,
+        current_user.id,
+    )
+
+    if order is None:
+        abort(404)
+
+    rating = request.form.get("rating")
+    review = request.form.get("review", "")
+
+    try:
+
+        review_service.create_review(
+            order=order,
+            buyer_id=current_user.id,
+            rating=rating,
+            review=review,
+        )
+
+    except ValueError as exc:
+
+        flash(str(exc), "warning")
+
+    except SQLAlchemyError:
+
+        db.session.rollback()
+
+        current_app.logger.exception(
+            "Could not save seller review."
+        )
+
+        flash(
+            "Could not save your review. Please try again.",
+            "danger",
+        )
+
+    else:
+
+        flash(
+            "Thank you! Your seller rating and review "
+            "have been submitted successfully.",
+            "success",
+        )
+
+    return redirect(
+        url_for(
+            "buyer_orders.detail",
+            order_id=order_id,
         )
     )

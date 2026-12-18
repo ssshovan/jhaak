@@ -1,0 +1,367 @@
+
+<style>
+    .sr-card {
+        border-radius: 18px;
+        padding: 24px;
+    }
+
+    .sr-icon {
+        width: 50px;
+        height: 50px;
+        display: grid;
+        place-items: center;
+        background: #fff5db;
+        color: #c58a16;
+        border-radius: 14px;
+        font-size: 24px;
+        flex-shrink: 0;
+    }
+
+    .sr-stars {
+        display: flex;
+        flex-direction: row-reverse;
+        justify-content: center;
+        gap: 8px;
+    }
+
+    .sr-stars label {
+        display: grid;
+        place-items: center;
+        width: 48px;
+        height: 48px;
+        min-width: 0;
+        border-radius: 12px;
+        color: #adb5bd;
+        background: #f5f6f8;
+        border: 1px solid transparent;
+        font-size: 25px;
+        cursor: pointer;
+        transition: all 0.18s ease;
+    }
+
+    .sr-stars input:checked ~ label,
+    .sr-stars label:hover,
+    .sr-stars label:hover ~ label {
+        background: #fff5db;
+        color: #eab308;
+        border-color: #f6d77a;
+    }
+
+    .sr-stars label:hover {
+        transform: translateY(-3px);
+    }
+
+    .sr-stars input:focus-visible + label {
+        outline: 2px solid #0d6efd;
+        outline-offset: 3px;
+    }
+
+    .sr-feedback {
+        background: #f8f9fa;
+        border-radius: 12px;
+        min-height: 110px;
+        resize: vertical;
+        padding: 14px;
+    }
+
+    .sr-rating-description {
+        min-height: 24px;
+        text-align: center;
+        font-weight: 600;
+    }
+
+    .sr-submit {
+        border-radius: 12px;
+        font-weight: 600;
+        padding: 12px;
+    }
+
+    .sr-review-text {
+        background: #f8f9fa;
+        border-radius: 12px;
+        padding: 16px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    @media (max-width: 480px) {
+        .sr-card {
+            padding: 16px;
+        }
+
+        .sr-stars {
+            gap: 5px;
+        }
+
+        .sr-stars label {
+            width: 42px;
+            height: 44px;
+            font-size: 23px;
+        }
+    }
+</style>
+
+
+<div class="jh-card sr-card mt-4">
+
+    {% if seller_review %}
+
+        <div class="d-flex align-items-center gap-3 mb-3">
+
+            <div class="sr-icon">
+                <i class="bi bi-star-fill"></i>
+            </div>
+
+            <div>
+                <h2 class="jh-h3 mb-1">
+                    Your Seller Review
+                </h2>
+
+                <span class="jh-badge jh-badge-success">
+                    <i class="bi bi-check-circle me-1"></i>
+                    Review submitted
+                </span>
+            </div>
+
+        </div>
+
+        <div class="d-flex align-items-center gap-2 mb-3">
+
+            <span class="fs-3 fw-bold">
+                {{ seller_review.rating }}.0
+            </span>
+
+            <div class="text-warning fs-5"
+                 aria-label="{{ seller_review.rating }} out of 5 stars">
+
+                {% for star in range(1, 6) %}
+
+                    <i class="bi
+                       {% if star <= seller_review.rating %}
+                           bi-star-fill
+                       {% else %}
+                           bi-star
+                       {% endif %}"
+                       aria-hidden="true"></i>
+
+                {% endfor %}
+
+            </div>
+
+        </div>
+
+        <div class="sr-review-text">{{ seller_review.review }}</div>
+
+        <div class="small text-muted mt-3">
+            <i class="bi bi-calendar3 me-1"></i>
+            {{ seller_review.created_at.strftime("%d %b %Y") }}
+        </div>
+
+    {% elif can_review %}
+
+        <div class="d-flex align-items-center gap-3 mb-3">
+
+            <div class="sr-icon">
+                <i class="bi bi-star"></i>
+            </div>
+
+            <div>
+                <h2 class="jh-h3 mb-1">
+                    How was your experience?
+                </h2>
+
+                <div class="text-muted small">
+                    Rate {{ order.seller.name }}
+                </div>
+            </div>
+
+        </div>
+
+        <span class="jh-badge jh-badge-success">
+            <i class="bi bi-patch-check-fill me-1"></i>
+            Verified purchase
+        </span>
+
+        <form id="seller-review-form"
+              class="mt-4"
+              method="POST"
+              action="{{ url_for('buyer_orders.submit_review',
+                                  order_id=order.id) }}">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <fieldset class="mb-4">
+
+                <legend class="visually-hidden">
+                    Select your star rating
+                </legend>
+
+                <div class="sr-stars mb-3">
+
+                    {% for star in range(5, 0, -1) %}
+
+                        <input type="radio"
+                               name="rating"
+                               id="sr-rating-{{ star }}"
+                               value="{{ star }}"
+                               class="visually-hidden"
+                               required>
+
+                        <label for="sr-rating-{{ star }}"
+                               title="{{ star }} out of 5 stars">
+
+                            <i class="bi bi-star-fill"
+                               aria-hidden="true"></i>
+
+                            <span class="visually-hidden">
+                                {{ star }} out of 5 stars
+                            </span>
+
+                        </label>
+
+                    {% endfor %}
+
+                </div>
+
+                <div id="sr-rating-description"
+                     class="sr-rating-description"
+                     aria-live="polite">
+
+                    Select your rating
+
+                </div>
+
+            </fieldset>
+
+            <label for="sr-review-text"
+                   class="form-label fw-semibold">
+                Share your experience
+            </label>
+
+            <textarea id="sr-review-text"
+                      name="review"
+                      class="form-control sr-feedback"
+                      rows="4"
+                      maxlength="2000"
+                      placeholder="Tell us about the seller's service, communication and delivery..."
+                      required></textarea>
+
+            <div id="sr-character-count"
+                 class="small text-muted text-end mt-2 mb-3">
+                0 / 2000
+            </div>
+
+            <button id="sr-submit-button"
+                    class="btn btn-primary sr-submit w-100"
+                    type="submit">
+
+                <i class="bi bi-send me-2"></i>
+                Submit Review
+
+            </button>
+
+        </form>
+
+        <script>
+            (() => {
+                const form = document.getElementById(
+                    "seller-review-form"
+                );
+
+                if (!form) return;
+
+                const textarea = document.getElementById(
+                    "sr-review-text"
+                );
+
+                const description = document.getElementById(
+                    "sr-rating-description"
+                );
+
+                const counter = document.getElementById(
+                    "sr-character-count"
+                );
+
+                const submitButton = document.getElementById(
+                    "sr-submit-button"
+                );
+
+                const labels = [
+                    "Select your rating",
+                    "Very poor",
+                    "Fair",
+                    "Good",
+                    "Very good",
+                    "Excellent!"
+                ];
+
+                function updateReviewForm() {
+
+                    const selected = form.querySelector(
+                        'input[name="rating"]:checked'
+                    );
+
+                    description.textContent = selected
+                        ? labels[Number(selected.value)]
+                        : labels[0];
+
+                    counter.textContent =
+                        textarea.value.length + " / 2000";
+
+                    submitButton.disabled =
+                        !selected || !textarea.value.trim();
+                }
+
+                form.addEventListener(
+                    "input",
+                    updateReviewForm
+                );
+
+                form.addEventListener(
+                    "change",
+                    updateReviewForm
+                );
+
+                updateReviewForm();
+            })();
+        </script>
+
+    {% else %}
+
+        <div class="d-flex align-items-center gap-3">
+
+            <div class="sr-icon text-muted">
+                <i class="bi bi-lock"></i>
+            </div>
+
+            <div>
+
+                <h2 class="jh-h3 mb-1">
+                    Rate Your Seller
+                </h2>
+
+                <div class="text-muted small">
+
+                    {% if order.deal.status in ("failed", "cancelled") %}
+
+                        Reviews are available only for
+                        successful deals.
+
+                    {% else %}
+
+                        Available after successful deal
+                        completion and receipt confirmation.
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+        </div>
+
+    {% endif %}
+
+</div>

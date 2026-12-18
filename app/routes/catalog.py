@@ -5,7 +5,7 @@ from flask_login import current_user
 from app.extensions import db
 from app.models.product import Category, Product
 from app.services import catalog_service as cs
-from app.services import gemini_service
+from app.services import gemini_service, review_service
 
 catalog_bp = Blueprint("catalog", __name__, url_prefix="/catalog")
 
@@ -85,4 +85,13 @@ def detail(product_id):
                        Product.status == "active")
                .order_by(Product.created_at.desc())
                .limit(4).all())
-    return render_template("catalog/detail.html", product=product, related=related, is_owner=is_owner)
+    return render_template(
+        "catalog/detail.html",
+        product=product,
+        related=related,
+        is_owner=is_owner,
+        seller_review_name=product.seller.name,
+        seller_review_overview=review_service.get_seller_review_overview(
+            product.seller_id
+        ),
+    )

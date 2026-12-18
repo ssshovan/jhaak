@@ -42,6 +42,12 @@
     <div class="jh-caption mb-3"><i class="bi bi-shop me-1"></i>Sold by {{ product.seller.name }}
       · <a href="{{ url_for('catalog.detail', product_id=product.id) }}">Product details</a></div>
 
+    <div class="mb-3">
+        {% with seller_reviews_url=url_for('catalog.detail', product_id=product.id, _anchor='seller-reviews') %}
+            {% include "partials/_seller_rating_summary.html" %}
+        {% endwith %}
+    </div>
+
     <div class="jh-card jh-deal-box"><div class="jh-card-body">
       {# price #}
       <div class="d-flex flex-wrap align-items-end gap-2 mb-1">

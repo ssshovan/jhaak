@@ -386,6 +386,8 @@
         {% endif %}
 
 
+        {% include "orders/_seller_review.html" %}
+
         <!-- BUYER-SELLER CONVERSATION -->
 
         {% if not order.buyer_confirmed_at or conversation_messages %}

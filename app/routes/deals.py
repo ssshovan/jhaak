@@ -4,7 +4,7 @@ from flask_login import current_user
 
 from app.extensions import db
 from app.models.deal import Deal
-from app.services import deal_service, delivery_service
+from app.services import deal_service, delivery_service, review_service
 
 deals_bp = Blueprint("deals", __name__, url_prefix="/deals")
 
@@ -38,4 +38,7 @@ def detail(deal_id):
         is_owner=is_owner,
         joined=deal_service.has_joined(deal, current_user),
         delivery_selection=delivery_selection,
+        seller_rating=review_service.get_seller_rating(
+            deal.product.seller_id
+        ),
     )
