@@ -1,6 +1,7 @@
 import os
 
 from flask import Flask, flash, redirect, render_template, request, url_for
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from config import Config
 from app.extensions import csrf, db, login_manager, migrate
@@ -10,6 +11,10 @@ def create_app(config_class=Config):
 
     app = Flask(__name__)
     app.config.from_object(config_class)
+
+    # The host (Render) receives https and forwards plain http to us. This makes url_for()
+    # build https links, e.g. the link Stripe sends the buyer back to. No effect on a PC.
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 
     # Initialize extensions
     db.init_app(app)

@@ -37,6 +37,19 @@ Open http://127.0.0.1:5000
 
 ---
 
+## Host it online (free)
+
+Render runs the app, TiDB Cloud holds the database (MySQL compatible), Cloudinary keeps product images.
+
+| Render setting | Value |
+|---|---|
+| Build command | `pip install -r requirements.txt` |
+| Start command | `flask --app run.py db upgrade && gunicorn run:app --workers 1 --threads 8 --timeout 120` |
+| Environment | `PYTHON_VERSION=3.11.9`, `SECRET_KEY`, `DATABASE_URL`, `CLOUDINARY_URL`, and the Stripe, Telegram and Gemini settings from `.env` |
+
+- Keep **1 worker**: the deal-closing job runs inside the app, and 2 workers would run it twice.
+- `DATABASE_URL` looks like `mysql+pymysql://USER:PASSWORD@HOST:4000/jhaak_db`. Encryption is switched on automatically for TiDB Cloud.
+
 ## Project structure (MVC)
 
 ```
