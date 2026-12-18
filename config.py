@@ -1,6 +1,7 @@
 
 import os
 
+import certifi
 from dotenv import load_dotenv
 
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
@@ -21,9 +22,18 @@ class Config:
         "pool_pre_ping": True,
         "pool_recycle": 280
     }
+    # Online database (TiDB Cloud) only accepts encrypted connections
+    if "tidbcloud.com" in SQLALCHEMY_DATABASE_URI:
+        SQLALCHEMY_ENGINE_OPTIONS["connect_args"] = {
+            "ssl_ca": certifi.where(),
+            "ssl_verify_cert": True,
+            "ssl_verify_identity": True,
+        }
 
     # Uploads
     MAX_CONTENT_LENGTH = 8 * 1024 * 1024
+    # Set only on the hosted site: product images then go to Cloudinary
+    CLOUDINARY_URL = os.getenv("CLOUDINARY_URL")
 
     # SSLCommerz Sandbox (Existing Configuration)
     SSLCZ_STORE_ID = os.getenv("SSLCZ_STORE_ID")
