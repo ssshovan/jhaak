@@ -11,7 +11,7 @@ from app.models.order import Order
 from app.models.order_message import OrderMessage
 from app.models.product import Product
 from app.services import delivery_service
-from app.services import escrow_service
+from app.services import escrow_service, email_notifications
 
 
 def create_order_for_participant(participant, checkout=None):
@@ -184,6 +184,7 @@ def update_status(order, new_status):
     order.status = new_status
     db.session.commit()
 
+    email_notifications.safe_send(email_notifications.send_order_status_update, order)
     return order
 
 
@@ -207,10 +208,14 @@ def confirm_received(order):
     if order.buyer_confirmed_at is not None:
         raise ValueError("You have already confirmed this order.")
 
+    if order.deal.status != "successful":
+        raise ValueError("Delivery confirmation requires a successful group deal.")
+
     release_info = escrow_service.release_order_escrow(order, commit=False)
     order.buyer_confirmed_at = datetime.utcnow()
     db.session.commit()
 
+    email_notifications.safe_send(email_notifications.send_seller_payout_notice, order, release_info)
     return order, release_info
 
 

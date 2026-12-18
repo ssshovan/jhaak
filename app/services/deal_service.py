@@ -17,7 +17,7 @@ import uuid
 
 from app.models.transaction import EscrowStatus, Transaction, TransactionType
 from app.services import stripe_service
-from app.services import notification_service, stripe_service
+from app.services import notification_service, stripe_service, email_notifications
 
 MAX_TIERS = 3
 MIN_GROUP_SIZE = 2
@@ -197,6 +197,7 @@ def close_deal(deal: Deal, *, forced: bool = False) -> dict:
         excess_per_buyer = None  # full refund
         deal.status = "failed"
 
+    refund_outcomes = {}
     for participant in deal.participants:
         payment_tx = (
             Transaction.query.get(participant.transaction_id)
@@ -205,6 +206,7 @@ def close_deal(deal: Deal, *, forced: bool = False) -> dict:
         )
         # Skip if already refunded (prevents double refunds on retries)
         if payment_tx and payment_tx.escrow_status == EscrowStatus.REFUNDED:
+            refund_outcomes[participant.id] = {"state": "previously_recorded"}
             continue
 
         if is_successful:
@@ -218,6 +220,7 @@ def close_deal(deal: Deal, *, forced: bool = False) -> dict:
             description = f"Full refund — Deal #{deal.id} did not reach minimum group size"
 
         if refund_amount <= Decimal("0.00"):
+            refund_outcomes[participant.id] = {"state": "not_required"}
             continue
 
         try:
@@ -249,12 +252,21 @@ def close_deal(deal: Deal, *, forced: bool = False) -> dict:
                 payment_tx.escrow_status = EscrowStatus.REFUNDED
 
             summary["refunded_count"] += 1
+            refund_outcomes[participant.id] = {
+                "state": "gateway_recorded" if stripe_refund_id else "ledger_only",
+                "amount": refund_amount,
+                "reference": stripe_refund_id,
+            }
         except Exception as exc:
+            refund_outcomes[participant.id] = {
+                "state": "not_confirmed", "amount": refund_amount,
+            }
             summary["failed_refunds"].append(
                 {"participant_id": participant.id, "buyer_id": participant.buyer_id, "error": str(exc)}
             )
 
     db.session.commit()
+    email_notifications.safe_send(email_notifications.send_deal_results, deal, refund_outcomes)
     notification_service.notify_deal_result(deal)
     return summary
 
