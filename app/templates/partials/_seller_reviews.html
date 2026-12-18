@@ -1,0 +1,230 @@
+
+<section id="seller-reviews" class="mt-5 mb-4">
+
+    {% set summary = seller_review_overview %}
+
+    <div class="jh-card">
+        <div class="jh-card-body p-4">
+
+            <h2 class="jh-h2 mb-1">
+                Seller Ratings & Reviews
+            </h2>
+
+            <p class="text-muted small mb-4">
+                Customer experiences with
+                {{ seller_review_name }}
+                across their products.
+            </p>
+
+            {% if summary.review_count > 0 %}
+
+                <div class="row g-4 align-items-center">
+
+                    <!-- OVERALL RATING -->
+
+                    <div class="col-md-4 text-center">
+
+                        <div class="rounded-4 p-4"
+                             style="background: #faf8f2;">
+
+                            <div class="display-4 fw-bold">
+                                {{ "%.1f"|format(summary.average_rating) }}
+                            </div>
+
+                            <div class="text-warning fs-4 mb-2"
+                                 aria-hidden="true">
+
+                                {% set score =
+                                    ((summary.average_rating * 2)
+                                    |round|int) / 2 %}
+
+                                {% for star in range(1, 6) %}
+
+                                    {% if score >= star %}
+                                        <i class="bi bi-star-fill"></i>
+                                    {% elif score >= star - 0.5 %}
+                                        <i class="bi bi-star-half"></i>
+                                    {% else %}
+                                        <i class="bi bi-star"></i>
+                                    {% endif %}
+
+                                {% endfor %}
+
+                            </div>
+
+                            <div class="text-muted small">
+                                Based on {{ summary.review_count }}
+                                {{ "review" if summary.review_count == 1
+                                   else "reviews" }}
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <!-- RATING DISTRIBUTION -->
+
+                    <div class="col-md-8">
+
+                        {% for star in range(5, 0, -1) %}
+
+                            {% set count = summary.rating_counts[star] %}
+
+                            {% set percent =
+                                (count * 100 / summary.review_count)
+                                |round|int %}
+
+                            <div class="d-flex align-items-center
+                                        gap-3 mb-3">
+
+                                <div class="fw-semibold text-nowrap">
+                                    {{ star }}
+                                    <i class="bi bi-star-fill
+                                              text-warning small"></i>
+                                </div>
+
+                                <div class="progress flex-grow-1"
+                                     style="height: 8px;"
+                                     role="progressbar"
+                                     aria-label="{{ star }} star reviews"
+                                     aria-valuenow="{{ percent }}"
+                                     aria-valuemin="0"
+                                     aria-valuemax="100">
+
+                                    <div class="progress-bar
+                                                bg-warning rounded-pill"
+                                         style="width: {{ percent }}%;">
+                                    </div>
+
+                                </div>
+
+                                <span class="text-muted small"
+                                      style="min-width: 24px;">
+
+                                    {{ count }}
+
+                                </span>
+
+                            </div>
+
+                        {% endfor %}
+
+                    </div>
+
+                </div>
+
+                <hr class="my-4">
+
+                <!-- CUSTOMER REVIEWS -->
+
+                <div class="d-flex justify-content-between
+                            align-items-center mb-3">
+
+                    <h3 class="jh-h3 mb-0">
+                        Customer Reviews
+                    </h3>
+
+                    <span class="text-muted small">
+                        Newest first
+                    </span>
+
+                </div>
+
+                <div class="d-flex flex-column gap-3">
+
+                    {% for item in summary.reviews %}
+
+                        <article class="border rounded-4 p-3 p-md-4">
+
+                            <div class="d-flex flex-wrap
+                                        align-items-center
+                                        justify-content-between
+                                        gap-2 mb-3">
+
+                                <div class="d-flex
+                                            align-items-center gap-2">
+
+                                    <span class="jh-avatar">
+                                        {{ item.buyer.initials }}
+                                    </span>
+
+                                    <div>
+
+                                        <div class="fw-semibold">
+                                            {{ item.buyer.name }}
+                                        </div>
+
+                                        <span class="text-success small">
+
+                                            <i class="bi
+                                                      bi-patch-check-fill
+                                                      me-1"></i>
+
+                                            Verified purchase
+
+                                        </span>
+
+                                    </div>
+
+                                </div>
+
+                                <span class="text-muted small">
+                                    {{ item.created_at.strftime(
+                                        "%d %b %Y"
+                                    ) }}
+                                </span>
+
+                            </div>
+
+                            <div class="text-warning mb-2"
+                                 aria-label="{{ item.rating }} out of 5 stars">
+
+                                {% for star in range(1, 6) %}
+
+                                    <i class="bi
+                                        {% if star <= item.rating %}
+                                            bi-star-fill
+                                        {% else %}
+                                            bi-star
+                                        {% endif %}"
+                                        aria-hidden="true"></i>
+
+                                {% endfor %}
+
+                                <strong class="text-dark ms-2">
+                                    {{ item.rating }}.0
+                                </strong>
+
+                            </div>
+
+                            <div style="white-space: pre-wrap;
+                                        overflow-wrap: anywhere;">{{ item.review }}</div>
+
+                        </article>
+
+                    {% endfor %}
+
+                </div>
+
+            {% else %}
+
+                <div class="text-center py-5">
+
+                    <i class="bi bi-star text-muted fs-1"></i>
+
+                    <h3 class="jh-h3 mt-3">
+                        No reviews yet
+                    </h3>
+
+                    <p class="text-muted mb-0">
+                        This seller has not received any reviews yet.
+                    </p>
+
+                </div>
+
+            {% endif %}
+
+        </div>
+    </div>
+
+</section>
