@@ -29,6 +29,7 @@ from app.models.transaction import (
 from app.services import (
     deal_service,
     delivery_service,
+    email_notifications,
     notification_service,
     order_service,
     stripe_service,
@@ -200,7 +201,7 @@ def _record_validated_join(
 
         # 3. Automatically create order.
 
-        order_service.create_order_for_participant(
+        order = order_service.create_order_for_participant(
             participant,
             checkout,
         )
@@ -212,6 +213,12 @@ def _record_validated_join(
         # 5. Commit all records together.
 
         db.session.commit()
+
+        # Send the payment receipt only after a successful commit.
+        try:
+            email_notifications.send_payment_receipt(order, tx)
+        except Exception:
+            current_app.logger.warning("Payment receipt email failed.")
 
         # 6. Notify buyers.
         # Notification failure must not undo payment.
