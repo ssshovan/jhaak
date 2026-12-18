@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}Seller Earnings Report{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+      <h2 class="mb-0"><i class="bi bi-graph-up-arrow me-2"></i>Seller Earnings Report</h2>
+      <small class="text-muted">Payouts released after buyer delivery confirmation (5% platform commission)</small>
+    </div>
+    <div class="btn-group btn-group-sm" role="group" aria-label="Time range">
+      {% for m in (3, 6, 12) %}
+        <a href="{{ url_for('seller_earnings.index', months=m) }}"
+           class="btn {% if selected_months == m %}btn-primary{% else %}btn-outline-primary{% endif %}">
+          Last {{ m }}m
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-3">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-body">
+          <div class="text-muted small">Gross Released Sales</div>
+          <h4 class="fw-bold mb-0">৳{{ "%.2f"|format(report.gross_released) }}</h4>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card border-0 shadow-sm h-100 border-start border-success border-4">
+        <div class="card-body">
+          <div class="text-muted small">Net Payouts (95%)</div>
+          <h4 class="fw-bold text-success mb-0">৳{{ "%.2f"|format(report.total_payouts) }}</h4>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card border-0 shadow-sm h-100 border-start border-danger border-4">
+        <div class="card-body">
+          <div class="text-muted small">Platform Commission (5%)</div>
+          <h4 class="fw-bold text-danger mb-0">৳{{ "%.2f"|format(report.total_commission) }}</h4>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card border-0 shadow-sm h-100 border-start border-warning border-4">
+        <div class="card-body">
+          <div class="text-muted small">Pending in Escrow</div>
+          <h4 class="fw-bold text-warning mb-0">৳{{ "%.2f"|format(report.pending_escrow) }}</h4>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="row g-3 mb-4">
+    <div class="col-lg-8">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-body">
+          <h6 class="card-title mb-3">Monthly Payouts vs. Commission</h6>
+          <canvas id="monthlyChart" height="120"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-body">
+          <h6 class="card-title mb-3">Payout / Commission Split</h6>
+          <canvas id="splitChart" height="200"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Payout & Commission History -->
+  <div class="card border-0 shadow-sm">
+    <div class="card-body">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="card-title mb-0">Payout &amp; Commission History</h6>
+        <a href="{{ url_for('transactions.index') }}" class="btn btn-sm btn-outline-secondary">
+          View Full Ledger
+        </a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Date</th>
+              <th>Reference</th>
+              <th>Type</th>
+              <th>Deal</th>
+              <th class="text-end">Amount (BDT)</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for tx in report.transactions %}
+            <tr>
+              <td>{{ tx.created_at.strftime("%d %b %Y") }}</td>
+              <td>
+                <a href="{{ url_for('transactions.detail', reference_code=tx.reference_code) }}">
+                  <code>{{ tx.reference_code }}</code>
+                </a>
+              </td>
+              <td>
+                {% if tx.transaction_type.value == "PAYOUT" %}
+                  <span class="badge bg-success-subtle text-success">Payout</span>
+                {% else %}
+                  <span class="badge bg-danger-subtle text-danger">Commission</span>
+                {% endif %}
+              </td>
+              <td>{% if tx.deal_id %}#{{ tx.deal_id }}{% else %}—{% endif %}</td>
+              <td class="text-end fw-semibold">৳{{ "%.2f"|format(tx.amount) }}</td>
+              <td class="text-muted small">{{ tx.description or "" }}</td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="6" class="text-center text-muted py-4">
+                No payouts or commissions recorded yet.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  const chartData = {{ report.chart_data | tojson }};
+
+  new Chart(document.getElementById("monthlyChart"), {
+    type: "bar",
+    data: {
+      labels: chartData.labels,
+      datasets: [
+        { label: "Net Payout (95%)", data: chartData.payouts, backgroundColor: "#198754" },
+        { label: "Commission (5%)", data: chartData.commissions, backgroundColor: "#dc3545" }
+      ]
+    },
+    options: {
+      responsive: true,
+      scales: {
+        x: { stacked: true },
+        y: { stacked: true, beginAtZero: true }
+      }
+    }
+  });
+
+  new Chart(document.getElementById("splitChart"), {
+    type: "doughnut",
+    data: {
+      labels: ["Net Payout (95%)", "Commission (5%)"],
+      datasets: [{
+        data: [{{ report.total_payouts|float }}, {{ report.total_commission|float }}],
+        backgroundColor: ["#198754", "#dc3545"]
+      }]
+    },
+    options: { responsive: true }
+  });
+</script>
+{% endblock %}

@@ -1,7 +1,6 @@
-
 {#
   Jhaak main navigation.
-  Seller Centre navigation includes products, group deals and orders.
+  Seller Centre navigation includes products, group deals, orders and earnings.
 #}
 
 <nav class="navbar navbar-expand-lg jh-navbar">
@@ -113,7 +112,7 @@
         </li>
 
 
-        <!-- NEW: SELLER ORDERS -->
+        <!-- SELLER ORDERS -->
 
         <li class="nav-item">
 
@@ -123,6 +122,21 @@
           >
             <i class="bi bi-box-seam me-1"></i>
             Orders
+          </a>
+
+        </li>
+
+
+        <!-- SELLER EARNINGS -->
+
+        <li class="nav-item">
+
+          <a
+            class="nav-link {{ 'active' if request.blueprint == 'seller_earnings' }}"
+            href="{{ url_for('seller_earnings.index') }}"
+          >
+            <i class="bi bi-graph-up-arrow me-1"></i>
+            Earnings
           </a>
 
         </li>

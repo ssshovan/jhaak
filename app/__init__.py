@@ -43,6 +43,7 @@ def create_app(config_class=Config):
     from app.routes.orders import orders_bp
     from app.routes.buyer_orders import buyer_orders_bp
     from app.routes.admin import admin_bp
+    from app.routes.seller_earnings import seller_earnings_bp
 
     # Register blueprints
     app.register_blueprint(main_bp)
@@ -59,6 +60,7 @@ def create_app(config_class=Config):
     app.register_blueprint(orders_bp)
     app.register_blueprint(buyer_orders_bp)
     app.register_blueprint(admin_bp)
+    app.register_blueprint(seller_earnings_bp)
 
     # unread alert count for the bell in the navbar, on every page
     @app.context_processor
