@@ -1,4 +1,3 @@
-
 """Buyer order tracking, conversations and seller reviews."""
 
 from flask import (
@@ -107,16 +106,32 @@ def confirm_received(order_id):
 
     try:
 
-        order_service.confirm_received(order)
+        _, release_info = order_service.confirm_received(order)
 
     except ValueError as exc:
 
+        db.session.rollback()
         flash(str(exc), "warning")
+
+    except SQLAlchemyError:
+
+        db.session.rollback()
+
+        current_app.logger.exception(
+            "Could not confirm receipt and release escrow."
+        )
+
+        flash(
+            "Could not confirm delivery right now. Please try again.",
+            "danger",
+        )
 
     else:
 
         flash(
-            "You confirmed that the order was received.",
+            f"Delivery confirmed! ৳{release_info['payout_amount']:.2f} "
+            f"released to the seller "
+            f"(৳{release_info['commission_amount']:.2f} platform commission).",
             "success",
         )
 

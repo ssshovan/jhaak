@@ -5,11 +5,13 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from app.extensions import db
+from app.models import order
 from app.models.deal import Deal, DealParticipant
 from app.models.order import Order
 from app.models.order_message import OrderMessage
 from app.models.product import Product
 from app.services import delivery_service
+from app.services import escrow_service
 
 
 def create_order_for_participant(participant, checkout=None):
@@ -205,10 +207,11 @@ def confirm_received(order):
     if order.buyer_confirmed_at is not None:
         raise ValueError("You have already confirmed this order.")
 
+    release_info = escrow_service.release_order_escrow(order, commit=False)
     order.buyer_confirmed_at = datetime.utcnow()
     db.session.commit()
 
-    return order
+    return order, release_info
 
 
 # ============================================================
